@@ -1,0 +1,32 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
+import ProtectedRoute from './components/routing/ProtectedRoute';
+import Home from './pages/Home';
+import Explore from './pages/Explore';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import OnboardingTags from './pages/OnboardingTags';
+import VendorProfile from './pages/VendorProfile';
+import ProductDetail from './pages/ProductDetail';
+import Dashboard from './pages/Dashboard';
+
+const App = () => (
+  <>
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/explore" element={<Explore />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/vendor/:id" element={<VendorProfile />} />
+      <Route path="/product/:id" element={<ProductDetail />} />
+      <Route element={<ProtectedRoute />}>
+        <Route path="/onboarding" element={<OnboardingTags />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+    <Toaster position="top-center" toastOptions={{ duration: 4000 }} />
+  </>
+);
+
+export default App;

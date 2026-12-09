@@ -1,0 +1,12 @@
+Project: Unify, a MERN app. Backend in root, React (Vite) in /client. No EJS.
+
+When the user says "continue":
+1. Read PROGRESS.md and find the first unchecked section.
+2. Open BUILD_PLAN.md and read only that section.
+3. Do at most 3 numbered steps from that section, then stop.
+4. After writing files, run the server or the client build and fix any errors.
+5. Remove unused imports and dead code in files you touched.
+6. Update PROGRESS.md: record which steps are done, files created, open issues.
+7. Tell me which step is next.
+
+Rules: one file per edit. Never rewrite a file that already works. Never print whole files back to me. PROGRESS.md is the only memory between chats.
