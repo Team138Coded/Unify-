@@ -103,7 +103,7 @@ Client: react, axios, react-router-dom, @tanstack/react-query, zustand, react-ho
   Section 6 may add a real role guard.
 
 ## Notes for next session
-Section 6: Install express-validator, helmet and express-rate-limit in the root. Then proceed with global error handling, input validation, frontend error boundaries, 404 page, security headers, rate limiting, image cleanup, responsive audit, final cleanup, and README.md.
+Progress: NotFound component created, ErrorBoundary wrapped App, `*` route exists in App.jsx (currently navigates to /). Next: responsive audit (mobile breakpoint at 768px, touch targets min 44px, font sizes min 14px), final cleanup (remove console.log, TODO comments, fix dependency arrays, .gitignore checks), and README.md.
 Verified this session: recommendations on a throw-away `unify_smoke` DB (dropped after) — guest and tagless user get
 popular order (30 > 12 > 8 > 5 sales, strategy 'popular'); after tags clay+embroidery the clay and embroidery shops
 jump to the front (strategy 'personalised'); three tracked crafts views inserted Craft Loft between them (+1 per view);
