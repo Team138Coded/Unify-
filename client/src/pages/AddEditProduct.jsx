@@ -31,6 +31,8 @@ const ProductForm = ({ productId, initial }) => {
   const [submitting, setSubmitting] = useState(false);
 
   const existingImages = initial?.images ?? [];
+  // New uploads replace the saved gallery, so the count is whichever set is active.
+  const imageCount = images.length || existingImages.length;
 
   // Release the object URLs created for the previews.
   useEffect(
@@ -98,6 +100,7 @@ const ProductForm = ({ productId, initial }) => {
         toast.success('Product added');
       }
       queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['product', productId] });
       navigate('/dashboard?tab=products');
     } catch (error) {
       toast.error(getErrorMessage(error, 'Could not save this product'));
@@ -216,7 +219,7 @@ const ProductForm = ({ productId, initial }) => {
 
       <div className="form-field">
         <label className="form-field__label" htmlFor="product-images">
-          Images ({existingImages.length + images.length}/{MAX_IMAGES})
+          Images ({imageCount}/{MAX_IMAGES})
         </label>
         <input
           id="product-images"

@@ -3,6 +3,15 @@ const bcrypt = require('bcryptjs');
 
 const TAGS = ['food', 'clothing', 'embroidery', 'clay', 'freelance', 'crafts'];
 
+const viewEntrySchema = new mongoose.Schema(
+  {
+    vendorId: { type: mongoose.Schema.Types.ObjectId, ref: 'Vendor' },
+    category: { type: String, default: '' },
+    timestamp: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
@@ -12,6 +21,11 @@ const userSchema = new mongoose.Schema(
     avatar: { type: String, default: '' },
     onboardingTags: {
       type: [{ type: String, enum: TAGS }],
+      default: [],
+    },
+    // Last 50 vendor views, used by the recommendation engine (layer 2).
+    viewHistory: {
+      type: [viewEntrySchema],
       default: [],
     },
   },

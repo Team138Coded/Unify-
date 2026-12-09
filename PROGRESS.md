@@ -12,8 +12,8 @@ Cloudinary keys: not set yet. Use the placeholder URL fallback until they are ad
 - [x] Section 1: Backend foundation and React scaffold
 - [x] Section 2: Vendor and Product API, React layout shell and components
 - [x] Section 3: Core pages: Home, Explore, Login, Register, Onboarding (the walkthrough closes now that /dashboard exists)
-- [ ] Section 4: Vendor profile, Product detail, Dashboard, Add/Edit product — steps 1-7 built; only step 8 (review) left
-- [ ] Section 5: Recommendation engine and search
+- [x] Section 4: Vendor profile, Product detail, Dashboard, Add/Edit product (steps 1-8, review fixes included)
+- [ ] Section 5: Recommendation engine and search — steps 1-3 built (engine, viewHistory, routes); steps 4-11 left
 - [ ] Section 6: Error handling, security, performance, cleanup, README
 
 ## Files created
@@ -75,6 +75,19 @@ client/src/components/vendor/VendorGrid.jsx + client/src/components/product/Prod
 client/src/App.jsx: added both product routes inside ProtectedRoute
 client/src/index.css: product form, uploader previews, switch toggle, tag preview, skeleton card CSS
 
+Section 4 step 8 (review) fixes:
+Dashboard stats and the overview CTA now use the API `total` (not the first 12-page slice).
+"My Products" has a Load more button wired to hasNextPage/fetchNextPage.
+AddEditProduct invalidates ['product', id] as well as ['products'] so ProductDetail never shows stale data.
+AddEditProduct image counter shows the active set (new uploads replace the saved gallery).
+
+Section 5 - steps 1-3:
+controllers/recommendationController.js (getRecommendations, trackView)
+models/User.js: viewHistory [{ vendorId, category, timestamp }] (sub-schema, _id false)
+routes/recommendations.js: GET / (optionalAuth), POST /track (protect) — /api/recommendations was already mounted in index.js
+Scoring: onboarding tag match +3, each view of that category +1 (capped 5), popularity fill, limit default 8 / max 24.
+trackView uses $push + $slice:-50 so the history never grows past 50 entries.
+
 ## Packages installed
 Root: express, nodemon, ejs, mongoose, express-session, dotenv, jsonwebtoken, bcryptjs, multer, cloudinary, cors
 Client: react, axios, react-router-dom, @tanstack/react-query, zustand, react-hot-toast
@@ -83,15 +96,19 @@ Client: react, axios, react-router-dom, @tanstack/react-query, zustand, react-ho
 - Cloudinary keys are not set, so uploads land in ./uploads and are served by the backend at /uploads/<file>.
   Once the keys exist, utils/upload.js switches to the Cloudinary secure_url automatically.
 - The local Mongo DB (unify) is empty, so Home shows the "No vendors yet" EmptyState until data is seeded.
-- AddEditProduct is only reachable by vendors with a shop; a buyer hitting it sees the "Create your shop first"
-  EmptyState, which is fine but Section 6 may want a role guard on the route.
+- No shop-editing UI: PUT /api/vendors/:id works (protect + attachVendor) but the Dashboard My Shop tab only shows the
+  summary; "Edit shop" on the vendor page lands on that summary. Section 6 polish candidate.
+- Saved product images cannot be removed one by one; uploading new photos replaces the whole gallery.
+- AddEditProduct has no role guard beyond the shop check: a buyer sees the "Create your shop first" EmptyState.
+  Section 6 may add a real role guard.
 
 ## Notes for next session
 Section 6 still needs to install express-validator, helmet and express-rate-limit in the root.
-Next: Section 4 step 8 (review: vendor tab gating, every endpoint/method, image preview before upload, walk through
-create shop -> add product -> vendor profile -> product detail -> edit product from dashboard), then Section 5
-(recommendation engine + search).
-Verified this session: `npm run build` passes (165 modules), `npx oxlint src` reports 0 warnings/errors, and a multipart
-HTTP run on a throw-away `unify_smoke` DB (dropped after) confirmed: POST /api/products with 2 files -> images=2,
-tags parsed from the comma string; PUT without files keeps both images and flips inStock=false; PUT with 1 new file
-replaces the gallery with a single /uploads URL and sets inStock=true.
+Next: Section 5 step 4 (Home.jsx featured vendors -> GET /api/recommendations), step 5 (hooks/useRecommendations.js),
+step 6 (fire POST /api/recommendations/track from VendorProfile when logged in), then steps 7-10 (SearchBar,
+useDebouncedSearch, search field coverage in getVendors/getProducts) and step 11 (review).
+Verified this session: recommendations on a throw-away `unify_smoke` DB (dropped after) — guest and tagless user get
+popular order (30 > 12 > 8 > 5 sales, strategy 'popular'); after tags clay+embroidery the clay and embroidery shops
+jump to the front (strategy 'personalised'); three tracked crafts views inserted Craft Loft between them (+1 per view);
+52 further views trimmed the history back to exactly 50 and dropped Craft Loft out of the behavioural scores;
+invalid vendorId -> 400, missing token -> 401, ?limit=2 returns 2.

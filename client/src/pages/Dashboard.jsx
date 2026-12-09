@@ -47,10 +47,15 @@ const Dashboard = () => {
     retry: false,
   });
 
-  const { products, isLoading: productsLoading, refetch: refetchProducts } = useProducts(
-    { vendorId: shop?._id, limit: 12 },
-    { enabled: Boolean(shop?._id) }
-  );
+  const {
+    products,
+    total: productTotal,
+    isLoading: productsLoading,
+    hasNextPage: hasMoreProducts,
+    isFetchingNextPage: isLoadingMore,
+    fetchNextPage: fetchMoreProducts,
+    refetch: refetchProducts,
+  } = useProducts({ vendorId: shop?._id, limit: 12 }, { enabled: Boolean(shop?._id) });
 
   const [shopForm, setShopForm] = useState({
     shopName: '',
@@ -216,7 +221,7 @@ const Dashboard = () => {
                 <>
                   <div className="card stat">
                     <span className="stat__label">Products</span>
-                    <span className="stat__value">{productsLoading ? '—' : products.length}</span>
+                    <span className="stat__value">{productsLoading ? '—' : productTotal}</span>
                   </div>
                   <div className="card stat">
                     <span className="stat__label">Shop status</span>
@@ -260,7 +265,7 @@ const Dashboard = () => {
                 <div>
                   <h2 className="dashboard__cta-title">{shop.shopName}</h2>
                   <p className="dashboard__cta-text">
-                    📍 {shop.city} · {products.length} product{products.length === 1 ? '' : 's'}
+                    📍 {shop.city} · {productTotal} product{productTotal === 1 ? '' : 's'}
                   </p>
                 </div>
                 <div className="dashboard__cta-actions">
@@ -444,8 +449,9 @@ const Dashboard = () => {
                 onAction={() => navigate('/dashboard/add-product')}
               />
             ) : (
-              <div className="product-table">
-                {products.map((product) => (
+              <>
+                <div className="product-table">
+                  {products.map((product) => (
                   <div key={product._id} className="product-row">
                     <div className="product-row__media">
                       {product.images?.[0] ? (
@@ -474,7 +480,20 @@ const Dashboard = () => {
                     </div>
                   </div>
                 ))}
-              </div>
+                </div>
+
+                {hasMoreProducts && (
+                  <div className="explore__load-more">
+                    <Button
+                      variant="secondary"
+                      loading={isLoadingMore}
+                      onClick={() => fetchMoreProducts()}
+                    >
+                      Load more
+                    </Button>
+                  </div>
+                )}
+              </>
             )}
           </section>
         )}
