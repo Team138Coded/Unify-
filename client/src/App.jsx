@@ -9,6 +9,7 @@ import OnboardingTags from './pages/OnboardingTags';
 import VendorProfile from './pages/VendorProfile';
 import ProductDetail from './pages/ProductDetail';
 import Dashboard from './pages/Dashboard';
+import AddEditProduct from './pages/AddEditProduct';
 
 const App = () => (
   <>
@@ -22,6 +23,8 @@ const App = () => (
       <Route element={<ProtectedRoute />}>
         <Route path="/onboarding" element={<OnboardingTags />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/dashboard/add-product" element={<AddEditProduct />} />
+        <Route path="/dashboard/edit-product/:id" element={<AddEditProduct />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

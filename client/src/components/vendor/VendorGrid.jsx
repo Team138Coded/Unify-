@@ -1,11 +1,15 @@
-import Spinner from '../ui/Spinner';
 import VendorCard from './VendorCard';
+import VendorCardSkeleton from './VendorCardSkeleton';
+
+const SKELETON_COUNT = 6;
 
 const VendorGrid = ({ vendors = [], isLoading = false }) => {
   if (isLoading) {
     return (
-      <div className="grid-loading">
-        <Spinner size="lg" />
+      <div className="vendor-grid">
+        {Array.from({ length: SKELETON_COUNT }, (_, index) => (
+          <VendorCardSkeleton key={index} />
+        ))}
       </div>
     );
   }
