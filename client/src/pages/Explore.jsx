@@ -9,6 +9,7 @@ import useVendors from '../hooks/useVendors';
 import useProducts from '../hooks/useProducts';
 import { CATEGORIES } from '../lib/categories';
 import { formatPrice } from '../lib/format';
+import SearchBar from '../components/SearchBar';
 
 const MAX_PRICE = 50000;
 const PRICE_STEP = 500;
@@ -187,17 +188,9 @@ const Explore = () => {
         <section className="explore__main">
           <div className="explore__toolbar">
             <div className="explore__search">
-              <label className="sr-only" htmlFor="explore-search">
-                Search
-              </label>
-              <input
-                id="explore-search"
-                className="input"
-                type="search"
-                placeholder={isProducts ? 'Search products…' : 'Search shops…'}
-                value={searchTerm}
-                onChange={(event) => updateSearchTerm(event.target.value)}
-              />
+              <SearchBar onSearch={(query) => {
+                  setSearchDraft({ term: query, param: query });
+                }} />
             </div>
             <div className="toggle-group" role="group" aria-label="Result type">
               <button

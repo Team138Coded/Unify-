@@ -16,6 +16,13 @@ const VendorProfile = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
 
+  useEffect(() => {
+    // Fire-and-forget: track vendor view for recommendation engine
+    if (isAuthenticated) {
+      api.post('/api/recommendations/track', { vendorId: id, category: '' }).catch(() => {});
+    }
+  }, [id, isAuthenticated]);
+
   const { data: vendor, isLoading, error } = useQuery({
     queryKey: ['vendor', id],
     queryFn: async () => {

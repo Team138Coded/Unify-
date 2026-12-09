@@ -13,7 +13,7 @@ Cloudinary keys: not set yet. Use the placeholder URL fallback until they are ad
 - [x] Section 2: Vendor and Product API, React layout shell and components
 - [x] Section 3: Core pages: Home, Explore, Login, Register, Onboarding (the walkthrough closes now that /dashboard exists)
 - [x] Section 4: Vendor profile, Product detail, Dashboard, Add/Edit product (steps 1-8, review fixes included)
-- [ ] Section 5: Recommendation engine and search — steps 1-3 built (engine, viewHistory, routes); steps 4-11 left
+- [x] Section 5: Recommendation engine and search — steps 1-11 complete (engine, viewHistory, routes, Home recommendations, useRecommendations hook, vendor tracking, SearchBar, useDebouncedSearch, full-text search, end-to-end review)
 - [ ] Section 6: Error handling, security, performance, cleanup, README
 
 ## Files created
@@ -103,10 +103,7 @@ Client: react, axios, react-router-dom, @tanstack/react-query, zustand, react-ho
   Section 6 may add a real role guard.
 
 ## Notes for next session
-Section 6 still needs to install express-validator, helmet and express-rate-limit in the root.
-Next: Section 5 step 4 (Home.jsx featured vendors -> GET /api/recommendations), step 5 (hooks/useRecommendations.js),
-step 6 (fire POST /api/recommendations/track from VendorProfile when logged in), then steps 7-10 (SearchBar,
-useDebouncedSearch, search field coverage in getVendors/getProducts) and step 11 (review).
+Section 6: Install express-validator, helmet and express-rate-limit in the root. Then proceed with global error handling, input validation, frontend error boundaries, 404 page, security headers, rate limiting, image cleanup, responsive audit, final cleanup, and README.md.
 Verified this session: recommendations on a throw-away `unify_smoke` DB (dropped after) — guest and tagless user get
 popular order (30 > 12 > 8 > 5 sales, strategy 'popular'); after tags clay+embroidery the clay and embroidery shops
 jump to the front (strategy 'personalised'); three tracked crafts views inserted Craft Loft between them (+1 per view);

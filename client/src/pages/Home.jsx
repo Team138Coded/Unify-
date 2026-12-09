@@ -1,9 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
 import Layout from '../components/layout/Layout';
 import VendorGrid from '../components/vendor/VendorGrid';
 import EmptyState from '../components/ui/EmptyState';
-import useVendors from '../hooks/useVendors';
 import { CATEGORIES } from '../lib/categories';
+import api from '../lib/api';
 
 const STEPS = [
   { title: 'Browse categories', text: 'Pick the crafts you love — food, clothing, embroidery, clay and more.' },
@@ -12,8 +13,23 @@ const STEPS = [
 ];
 
 const Home = () => {
-  const { vendors, isLoading } = useVendors({ sort: 'totalSales', limit: 6 });
+  const [vendors, setVendors] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const fetchRecommendations = async () => {
+      try {
+        const { data } = await api.get('/api/recommendations');
+        setVendors(data.vendors);
+        setIsLoading(false);
+      } catch (err) {
+        console.error(err);
+        setIsLoading(false);
+      }
+    };
+    fetchRecommendations();
+  }, []);
 
   return (
     <Layout>
