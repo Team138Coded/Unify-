@@ -14,6 +14,7 @@ const Login = () => {
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -28,7 +29,7 @@ const Login = () => {
     else if (!isValidEmail(email)) next.email = 'Enter a valid email address';
 
     if (!form.password) next.password = 'Password is required';
-    else if (form.password.length < 6) next.password = 'Password must be at least 6 characters';
+    else if (form.password.length > 72) next.password = 'Password must be 72 characters or fewer';
 
     return next;
   };
@@ -91,17 +92,28 @@ const Login = () => {
             <label className="form-field__label" htmlFor="login-password">
               Password
             </label>
-            <input
-              id="login-password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              className={`input ${errors.password ? 'input--error' : ''}`.trim()}
-              value={form.password}
-              onChange={handleChange}
-              aria-invalid={Boolean(errors.password)}
-              aria-describedby={errors.password ? 'login-password-error' : undefined}
-            />
+            <div className="field-with-toggle">
+              <input
+                id="login-password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                className={`input ${errors.password ? 'input--error' : ''}`.trim()}
+                value={form.password}
+                onChange={handleChange}
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={errors.password ? 'login-password-error' : undefined}
+              />
+              <button
+                type="button"
+                className="field-toggle"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((value) => !value)}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
             {errors.password && (
               <span className="form-field__error" id="login-password-error">
                 {errors.password}

@@ -23,6 +23,14 @@ const protect = async (req, res, next) => {
   }
 };
 
+// Route guard for role-restricted actions. Use after `protect`.
+const requireRole = (...roles) => (req, res, next) => {
+  if (!req.user || !roles.includes(req.user.role)) {
+    return res.status(403).json({ message: 'You do not have permission to do that' });
+  }
+  next();
+};
+
 const optionalAuth = async (req, res, next) => {
   try {
     const token = readToken(req);
@@ -37,4 +45,4 @@ const optionalAuth = async (req, res, next) => {
   next();
 };
 
-module.exports = { protect, optionalAuth };
+module.exports = { protect, requireRole, optionalAuth };

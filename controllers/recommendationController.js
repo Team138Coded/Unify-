@@ -19,7 +19,7 @@ const addScore = (scores, vendor, points) => {
 };
 
 // Cold-start recommendation engine: tags + browsing history, popularity as fallback.
-const getRecommendations = async (req, res) => {
+const getRecommendations = async (req, res, next) => {
   try {
     const requested = parseInt(req.query.limit, 10);
     const limit = Math.min(Number.isNaN(requested) ? DEFAULT_LIMIT : requested, MAX_LIMIT);
@@ -77,12 +77,12 @@ const getRecommendations = async (req, res) => {
       strategy: tags.length ? 'personalised' : 'behavioural',
     });
   } catch (err) {
-    return res.status(500).json({ message: err.message });
+    return next(err);
   }
 };
 
 // Records a vendor view for the signed-in user, keeping only the last 50.
-const trackView = async (req, res) => {
+const trackView = async (req, res, next) => {
   try {
     const { vendorId, category } = req.body;
     if (!vendorId || !mongoose.isValidObjectId(vendorId)) {
@@ -103,7 +103,7 @@ const trackView = async (req, res) => {
 
     return res.json({ message: 'View tracked' });
   } catch (err) {
-    return res.status(500).json({ message: err.message });
+    return next(err);
   }
 };
 

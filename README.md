@@ -118,6 +118,7 @@ flowchart TB
 ```
 unify/
 ├── index.js              Express server entry
+├── seed.js               Demo vendors and products
 ├── .env                  Secrets (never commit this)
 ├── models/               User, Vendor, Product
 ├── controllers/          Request logic
@@ -170,6 +171,7 @@ cd client
 npm install
 cd ..
 copy .env.example .env
+npm run seed
 npm run start
 ```
 
@@ -191,6 +193,7 @@ cd unify
 npm install
 cd client && npm install && cd ..
 cp .env.example .env
+npm run seed
 npm run start
 ```
 
@@ -205,13 +208,16 @@ npm run dev
 
 Then visit **http://localhost:5173**
 
+**Demo data:** `npm run seed` loads six Pakistani vendors with 18 products across food, embroidery, clay, crafts and freelance. Every seeded vendor can sign in with the password `Unify@123` (for example `ayesha@unify.example`). Running the seed again refreshes those shops without duplicating them.
+
 **Environment variables** (put these in `.env`)
 
 | Variable | Description |
 |:--|:--|
 | `MONGO_URI` | `mongodb://127.0.0.1:27017/unify` for local MongoDB |
-| `JWT_SECRET` | Any long random string |
+| `JWT_SECRET` | Any long random string (at least 32 characters in production) |
 | `PORT` | Backend port, default 5000 |
+| `CORS_ORIGIN` | Optional comma-separated browser origins, default `http://localhost:5173` |
 | `CLOUDINARY_CLOUD_NAME` | From your Cloudinary dashboard |
 | `CLOUDINARY_API_KEY` | From your Cloudinary dashboard |
 | `CLOUDINARY_API_SECRET` | From your Cloudinary dashboard |

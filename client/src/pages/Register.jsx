@@ -5,8 +5,9 @@ import api from '../lib/api';
 import useAuth from '../hooks/useAuth';
 import Button from '../components/ui/Button';
 import Brand from '../components/layout/Brand';
+import PasswordChecklist from '../components/ui/PasswordChecklist';
 import { getErrorMessage } from '../lib/errors';
-import { isValidEmail } from '../lib/validate';
+import { isStrongPassword, isValidEmail, isValidPersonName, PASSWORD_HINT } from '../lib/validate';
 
 const ROLE_OPTIONS = [
   { value: 'buyer', label: 'Buyer', hint: 'Shop from local vendors' },
@@ -39,14 +40,18 @@ const Register = () => {
 
   const validate = () => {
     const next = {};
-    if (!form.name.trim()) next.name = 'Name is required';
+    const name = form.name.trim();
+
+    if (!name) next.name = 'Name is required';
+    else if (name.length < 2 || name.length > 50) next.name = 'Name must be between 2 and 50 characters';
+    else if (!isValidPersonName(name)) next.name = 'Name can only contain letters and spaces';
 
     const email = form.email.trim();
     if (!email) next.email = 'Email is required';
     else if (!isValidEmail(email)) next.email = 'Enter a valid email address';
 
     if (!form.password) next.password = 'Password is required';
-    else if (form.password.length < 6) next.password = 'Password must be at least 6 characters';
+    else if (!isStrongPassword(form.password)) next.password = PASSWORD_HINT;
 
     if (!form.confirmPassword) next.confirmPassword = 'Please confirm your password';
     else if (form.confirmPassword !== form.password) next.confirmPassword = 'Passwords do not match';
@@ -72,6 +77,14 @@ const Register = () => {
       toast.success(`Welcome to Unify, ${data.user.name.split(' ')[0]}`);
       navigate('/onboarding');
     } catch (error) {
+      const fieldErrors = error?.response?.data?.errors;
+      if (Array.isArray(fieldErrors)) {
+        setErrors(
+          Object.fromEntries(
+            fieldErrors.filter((item) => item.field).map((item) => [item.field, item.message])
+          )
+        );
+      }
       toast.error(getErrorMessage(error, 'Could not create your account'));
     } finally {
       setSubmitting(false);
@@ -101,8 +114,13 @@ const Register = () => {
               value={form.name}
               onChange={handleChange}
               aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? 'register-name-error' : undefined}
             />
-            {errors.name && <span className="form-field__error">{errors.name}</span>}
+            {errors.name && (
+              <span className="form-field__error" id="register-name-error">
+                {errors.name}
+              </span>
+            )}
           </div>
 
           <div className="form-field">
@@ -118,8 +136,13 @@ const Register = () => {
               value={form.email}
               onChange={handleChange}
               aria-invalid={Boolean(errors.email)}
+              aria-describedby={errors.email ? 'register-email-error' : undefined}
             />
-            {errors.email && <span className="form-field__error">{errors.email}</span>}
+            {errors.email && (
+              <span className="form-field__error" id="register-email-error">
+                {errors.email}
+              </span>
+            )}
           </div>
 
           <div className="form-field">
@@ -135,8 +158,12 @@ const Register = () => {
               value={form.password}
               onChange={handleChange}
               aria-invalid={Boolean(errors.password)}
+              aria-describedby="register-password-rules"
             />
             {errors.password && <span className="form-field__error">{errors.password}</span>}
+            <div id="register-password-rules">
+              <PasswordChecklist value={form.password} />
+            </div>
           </div>
 
           <div className="form-field">
@@ -152,9 +179,12 @@ const Register = () => {
               value={form.confirmPassword}
               onChange={handleChange}
               aria-invalid={Boolean(errors.confirmPassword)}
+              aria-describedby={errors.confirmPassword ? 'register-confirm-error' : undefined}
             />
             {errors.confirmPassword && (
-              <span className="form-field__error">{errors.confirmPassword}</span>
+              <span className="form-field__error" id="register-confirm-error">
+                {errors.confirmPassword}
+              </span>
             )}
           </div>
 

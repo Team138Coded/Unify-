@@ -1,9 +1,10 @@
 import VendorCard from './VendorCard';
 import VendorCardSkeleton from './VendorCardSkeleton';
+import Reveal from '../ui/Reveal';
 
 const SKELETON_COUNT = 6;
 
-const VendorGrid = ({ vendors = [], isLoading = false }) => {
+const VendorGrid = ({ vendors = [], isLoading = false, reveal = false }) => {
   if (isLoading) {
     return (
       <div className="vendor-grid">
@@ -18,9 +19,15 @@ const VendorGrid = ({ vendors = [], isLoading = false }) => {
 
   return (
     <div className="vendor-grid">
-      {vendors.map((vendor) => (
-        <VendorCard key={vendor._id} vendor={vendor} />
-      ))}
+      {vendors.map((vendor, index) =>
+        reveal ? (
+          <Reveal key={vendor._id} className="vendor-grid__item" delay={(index % 6) * 70}>
+            <VendorCard vendor={vendor} />
+          </Reveal>
+        ) : (
+          <VendorCard key={vendor._id} vendor={vendor} />
+        )
+      )}
     </div>
   );
 };

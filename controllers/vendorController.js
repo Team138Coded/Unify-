@@ -7,84 +7,102 @@ const SORT_OPTIONS = {
   newest: '-createdAt',
 };
 
-const createVendor = async (req, res) => {
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const createVendor = async (req, res, next) => {
   try {
     if (req.user.role !== 'vendor' && req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Only vendors and admins can create shops' });
     }
+
+    const existing = await Vendor.findOne({ owner: req.user._id });
+    if (existing) {
+      return res.status(409).json({
+        message: 'You already have a shop. Each account can only own one shop.',
+      });
+    }
+
     const { shopName, description, category, city, contactNumber } = req.body;
     const vendor = await Vendor.create({
       owner: req.user._id,
       shopName,
-      description,
+      description: description || '',
       category,
       city,
-      contactNumber,
+      contactNumber: contactNumber || '',
     });
+
     res.status(201).json(vendor);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
 
-const getVendors = async (req, res) => {
+const getVendors = async (req, res, next) => {
   try {
     const { category, city, search } = req.query;
-    let filter = {};
+    const filter = {};
     applyCategoryFilter(filter, category);
-    if (city) filter.city = { $regex: `^${city.trim()}`, $options: 'i' };
+    if (city) filter.city = { $regex: `^${escapeRegex(city.trim())}`, $options: 'i' };
     if (search) {
+      const pattern = escapeRegex(search.trim());
       filter.$or = [
-        { shopName: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } }
+        { shopName: { $regex: pattern, $options: 'i' } },
+        { description: { $regex: pattern, $options: 'i' } },
       ];
     }
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 12;
+
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 12, 1), 50);
     const skip = (page - 1) * limit;
+
     const query = Vendor.find(filter).skip(skip).limit(limit);
     const sort = SORT_OPTIONS[req.query.sort];
     if (sort) query.sort(sort);
-    const vendors = await query;
-    const total = await Vendor.countDocuments(filter);
+
+    const [vendors, total] = await Promise.all([
+      query,
+      Vendor.countDocuments(filter),
+    ]);
+
     res.json({ vendors, total, page, pages: Math.ceil(total / limit) });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
 
-const getVendorById = async (req, res) => {
+const getVendorById = async (req, res, next) => {
   try {
     const vendor = await Vendor.findById(req.params.id).populate('owner', 'name');
     if (!vendor) return res.status(404).json({ message: 'Vendor not found' });
     res.json(vendor);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
 
-const updateVendor = async (req, res) => {
+const updateVendor = async (req, res, next) => {
   try {
     if (req.user._id.toString() !== req.vendor.owner.toString() && req.user.role !== 'admin') {
-      return res.status(403).json({ message: 'Not authorized' });
+      return res.status(403).json({ message: 'Not authorized to edit this shop' });
     }
-    const { shopName, description, category, city, contactNumber } = req.body;
-    const vendor = await Vendor.findByIdAndUpdate(
-      req.params.id,
-      { shopName, description, category, city, contactNumber },
-      { new: true, runValidators: true }
-    );
-    if (!vendor) return res.status(404).json({ message: 'Vendor not found' });
-    res.json(vendor);
+
+    const allowed = ['shopName', 'description', 'category', 'city', 'contactNumber'];
+    allowed.forEach((field) => {
+      if (req.body[field] !== undefined) req.vendor[field] = req.body[field];
+    });
+
+    await req.vendor.save();
+    res.json(req.vendor);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
 
-const uploadVendorCover = async (req, res) => {
+const uploadVendorCover = async (req, res, next) => {
   try {
     if (req.user._id.toString() !== req.vendor.owner.toString() && req.user.role !== 'admin') {
-      return res.status(403).json({ message: 'Not authorized' });
+      return res.status(403).json({ message: 'Not authorized to edit this shop' });
     }
     if (!req.file) return res.status(400).json({ message: 'No image uploaded' });
 
@@ -93,17 +111,17 @@ const uploadVendorCover = async (req, res) => {
     await req.vendor.save();
     res.json(req.vendor);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
 
-const getMyVendor = async (req, res) => {
+const getMyVendor = async (req, res, next) => {
   try {
     const vendor = await Vendor.findOne({ owner: req.user._id });
     if (!vendor) return res.status(404).json({ message: 'No shop yet' });
     res.json(vendor);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
 
@@ -114,7 +132,7 @@ const attachVendor = async (req, res, next) => {
     req.vendor = vendor;
     next();
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
 

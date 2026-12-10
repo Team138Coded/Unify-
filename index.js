@@ -6,6 +6,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const mongoose = require('mongoose');
+
 const errorHandler = require('./middleware/errorHandler');
 const notFound = require('./middleware/notFound');
 
@@ -16,92 +17,104 @@ const userRoutes = require('./routes/users');
 const recommendationRoutes = require('./routes/recommendations');
 
 const app = express();
+const isProduction = process.env.NODE_ENV === 'production';
 
-app.use(cors({ origin: 'http://localhost:5173' }));
-app.use(helmet());
+// --- Environment protection -------------------------------------------------
+// Secrets live in .env (gitignored). Refuse to boot in production without them
+// and warn loudly during local development instead of failing silently.
+const REQUIRED_ENV = ['MONGO_URI', 'JWT_SECRET'];
+const missingEnv = REQUIRED_ENV.filter((name) => !process.env[name]);
+if (missingEnv.length) {
+  const message = `Missing required environment variables: ${missingEnv.join(', ')}. Add them to .env (see .env.example).`;
+  if (isProduction) throw new Error(message);
+  console.warn(`[config] ${message}`);
+}
+if (isProduction && process.env.JWT_SECRET && process.env.JWT_SECRET.length < 32) {
+  throw new Error('JWT_SECRET must be at least 32 characters in production.');
+}
 
-// Rate limiter: 100 requests per 15 minutes per IP, stricter on /api/auth
-const globalLimiter = rateLimit({ max: 100, windowMs: 15 * 60 * 1000, message: 'Too many requests, please try again later.' });
-const authLimiter = rateLimit({ max: 10, windowMs: 15 * 60 * 1000, message: 'Too many auth attempts, please try again later.' });
+// --- Security middleware ----------------------------------------------------
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+
+const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      // Allow same-origin/tooling requests with no Origin header.
+      if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+      return callback(null, false);
+    },
+  })
+);
+
+app.use(
+  helmet({
+    // Uploaded images are served to the Vite dev origin, so allow cross-origin reads.
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
+
+// Global limiter plus a stricter bucket for credential endpoints.
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { message: 'Too many requests, please try again later.' },
+});
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { message: 'Too many auth attempts, please try again later.' },
+});
 
 app.use('/api', globalLimiter);
 app.use('/api/auth', authLimiter);
 
-app.use(express.json());
+app.use(express.json({ limit: '10kb' }));
+app.use(express.urlencoded({ extended: false, limit: '10kb' }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => console.log('MongoDB connected'))
-  .catch((err) => console.error('MongoDB connection error:', err.message));
-
+// --- Routes -----------------------------------------------------------------
 app.use('/api/auth', authRoutes);
 app.use('/api/vendors', vendorRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/recommendations', recommendationRoutes);
-
-// --- Validation middleware using express-validator ---
-
-const { body, param, query, matchedData, validationResult } = require('express-validator');
-
-// Auth validation rules
-const validateRegister = [
-  body('name').notEmpty().withMessage('Name is required'),
-  body('email').isEmail().withMessage('Valid email required'),
-  body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 chars'),
-  body('role').isIn(['buyer', 'vendor']).withMessage('Role must be buyer or vendor'),
-];
-
-const validateLogin = [
-  body('email').isEmail().withMessage('Valid email required'),
-  body('password').notEmpty().withMessage('Password required'),
-];
-
-// Vendor creation validation
-const validateCreateVendor = [
-  body('shopName').notEmpty().withMessage('Shop name required'),
-  body('category').isIn(['food', 'clothing', 'embroidery', 'clay', 'freelance', 'crafts', 'other']).withMessage('Invalid category'),
-  body('city').notEmpty().withMessage('City required'),
-];
-
-// Product creation validation
-const validateCreateProduct = [
-  body('name').notEmpty().withMessage('Product name required'),
-  body('price').isFloat({ min: 0.01 }).withMessage('Price must be positive'),
-  body('category').notEmpty().withMessage('Category required'),
-  body('tags').isArray().withMessage('Tags must be an array'),
-];
-
-// Validation error handler
-app.use((err, req, res, next) => {
-  if (err.array) {
-    const errors = err.array();
-    return res.status(400).json({ message: errors.map(e => e.msg).join(', ') });
-  }
-  // Check for express-validator errors
-  if (req.validationErrors) {
-    const errors = req.validationErrors();
-    if (errors) {
-      return res.status(400).json({ message: errors.map(e => e.msg).join(', ') });
-    }
-  }
-  next(err);
-});
-
-// Mount routes
-app.use('/api/auth', authRoutes);
-app.use('/api/vendors', vendorRoutes);
-app.use('/api/products', productRoutes);
-app.use('/api/users', userRoutes);
-app.use('/api/recommendations', recommendationRoutes);
-
-// --- Global error handlers ---
 
 app.use(notFound);
 app.use(errorHandler);
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+const connectDB = async () => {
+  if (!process.env.MONGO_URI) {
+    throw new Error('MONGO_URI is not configured. Add it to .env.');
+  }
+  await mongoose.connect(process.env.MONGO_URI);
+  console.log('MongoDB connected');
+};
+
+const start = async () => {
+  await connectDB();
+
+  const PORT = process.env.PORT || 5000;
+  return app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+};
+
+if (require.main === module) {
+  start().catch((err) => {
+    console.error('Failed to start server:', err.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { app, connectDB, start };

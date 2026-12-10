@@ -1,4 +1,5 @@
 const express = require('express');
+const { param } = require('express-validator');
 const {
   createProduct,
   getProducts,
@@ -8,31 +9,42 @@ const {
   uploadImages,
   attachProduct,
 } = require('../controllers/productController');
-const { protect } = require('../middleware/auth');
-const { body, param } = require('express-validator');
+const { protect, requireRole } = require('../middleware/auth');
+const {
+  handleValidation,
+  productNameRule,
+  priceRule,
+  categoryRule,
+  descriptionRule,
+  tagsRule,
+  inStockRule,
+} = require('../middleware/validate');
 
 const router = express.Router();
 
-// Validation middleware for create product
 const validateCreateProduct = [
-  body('name').notEmpty().withMessage('Product name required'),
-  body('price').isFloat({ min: 0.01 }).withMessage('Price must be positive'),
-  body('category').notEmpty().withMessage('Category required'),
-  body('tags').isArray().withMessage('Tags must be an array'),
+  productNameRule(),
+  priceRule(),
+  categoryRule(),
+  descriptionRule({ optional: true, max: 2000 }),
+  tagsRule(),
+  inStockRule(),
+  handleValidation,
 ];
 
-// Validation middleware for update product
 const validateUpdateProduct = [
-  body('name').optional().notEmpty().withMessage('Product name cannot be empty'),
-  body('price')
-    .optional()
-    .isFloat({ min: 0.01 })
-    .withMessage('Price must be positive'),
-  body('category').optional().notEmpty().withMessage('Category cannot be empty'),
-  body('tags')
-    .optional()
-    .isArray()
-    .withMessage('Tags must be an array'),
+  productNameRule({ optional: true }),
+  priceRule({ optional: true }),
+  categoryRule({ optional: true }),
+  descriptionRule({ optional: true, max: 2000 }),
+  tagsRule(),
+  inStockRule(),
+  handleValidation,
+];
+
+const validateProductId = [
+  param('id').isMongoId().withMessage('Invalid product ID'),
+  handleValidation,
 ];
 
 // @route   POST /api/products
@@ -41,6 +53,7 @@ const validateUpdateProduct = [
 router.post(
   '/',
   protect,
+  requireRole('vendor', 'admin'),
   uploadImages,
   validateCreateProduct,
   createProduct
@@ -54,15 +67,17 @@ router.get('/', getProducts);
 // @route   GET /api/products/:id
 // @desc    Get product by ID
 // @access  Public
-router.get('/:id', getProductById);
+router.get('/:id', validateProductId, getProductById);
 
 // @route   PUT /api/products/:id
-// @desc    Update product
-// @access  Private (owner only)
+// @desc    Update product (multipart form so images can be replaced)
+// @access  Private (shop owner only)
 router.put(
   '/:id',
   protect,
-  param('id').isMongoId().withMessage('Invalid product ID'),
+  requireRole('vendor', 'admin'),
+  uploadImages,
+  validateProductId,
   attachProduct,
   validateUpdateProduct,
   updateProduct
@@ -70,11 +85,12 @@ router.put(
 
 // @route   DELETE /api/products/:id
 // @desc    Delete product
-// @access  Private (owner only)
+// @access  Private (shop owner only)
 router.delete(
   '/:id',
   protect,
-  param('id').isMongoId().withMessage('Invalid product ID'),
+  requireRole('vendor', 'admin'),
+  validateProductId,
   attachProduct,
   deleteProduct
 );

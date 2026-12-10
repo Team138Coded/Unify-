@@ -10,56 +10,54 @@ const publicUser = (user) => {
   return obj;
 };
 
-const register = async (req, res) => {
+const register = async (req, res, next) => {
   try {
-    const { name, email, password, role } = req.body;
-    if (!name || !email || !password) {
-      return res.status(400).json({ message: 'Name, email, and password are required' });
-    }
-    if (password.length < 6) {
-      return res.status(400).json({ message: 'Password must be at least 6 characters' });
-    }
+    const { name, email, password } = req.body;
+    // Validation already guaranteed buyer/vendor only; default to buyer when omitted.
+    const role = req.body.role === 'vendor' ? 'vendor' : 'buyer';
 
     const existing = await User.findOne({ email });
-    if (existing) return res.status(400).json({ message: 'Email already registered' });
+    if (existing) {
+      return res.status(400).json({
+        message: 'That email is already registered',
+        errors: [{ field: 'email', message: 'That email is already registered' }],
+      });
+    }
 
-    const allowed = ['buyer', 'vendor'];
-    const user = await User.create({
-      name,
-      email,
-      password,
-      role: allowed.includes(role) ? role : 'buyer',
-    });
-
+    const user = await User.create({ name, email, password, role });
     res.status(201).json({ token: signToken(user), user: publicUser(user) });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    if (err.code === 11000) {
+      return res.status(400).json({
+        message: 'That email is already registered',
+        errors: [{ field: 'email', message: 'That email is already registered' }],
+      });
+    }
+    next(err);
   }
 };
 
-const login = async (req, res) => {
+const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    if (!email || !password) {
-      return res.status(400).json({ message: 'Email and password are required' });
-    }
 
     const user = await User.findOne({ email });
     if (!user || !(await user.comparePassword(password))) {
+      // Deliberately generic so account existence is never leaked.
       return res.status(401).json({ message: 'Invalid email or password' });
     }
 
     res.json({ token: signToken(user), user: publicUser(user) });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
 
-const me = async (req, res) => {
+const me = async (req, res, next) => {
   try {
     res.json({ user: req.user });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
 

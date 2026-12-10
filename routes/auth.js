@@ -1,22 +1,35 @@
 const express = require('express');
+const { body } = require('express-validator');
 const { register, login, me } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
-const { body, param, query, matchedData, validationResult } = require('express-validator');
+const {
+  handleValidation,
+  nameRule,
+  emailRule,
+  passwordRule,
+  roleRule,
+} = require('../middleware/validate');
 
 const router = express.Router();
 
-// Validation middleware for register
 const validateRegister = [
-  body('name').notEmpty().withMessage('Name is required'),
-  body('email').isEmail().withMessage('Valid email required'),
-  body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 chars'),
-  body('role').isIn(['buyer', 'vendor']).withMessage('Role must be buyer or vendor'),
+  nameRule('name'),
+  emailRule('email'),
+  passwordRule('password'),
+  // Never allow self-assigned admins: anything other than buyer/vendor is rejected.
+  roleRule(),
+  handleValidation,
 ];
 
-// Validation middleware for login
 const validateLogin = [
-  body('email').isEmail().withMessage('Valid email required'),
-  body('password').notEmpty().withMessage('Password required'),
+  emailRule('email'),
+  body('password')
+    .exists({ values: 'falsy' })
+    .withMessage('Password is required')
+    .bail()
+    .isString()
+    .withMessage('Password must be text'),
+  handleValidation,
 ];
 
 router.post('/register', validateRegister, register);

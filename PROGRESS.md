@@ -16,6 +16,18 @@ Cloudinary keys: not set yet. Use the placeholder URL fallback until they are ad
 - [x] Section 5: Recommendation engine and search — steps 1-11 complete (engine, viewHistory, routes, Home recommendations, useRecommendations hook, vendor tracking, SearchBar, useDebouncedSearch, full-text search, end-to-end review)
 - [ ] Section 6: Error handling, security, performance, cleanup, README
 
+## Section 6 - backend audit and demo data (done, section still open)
+- Routes use express-validator through middleware/validate.js with field-level errors:
+  register (name letters/spaces 2-50, normalised email, strong password, role allow-list that blocks admin),
+  login (generic "Invalid email or password"), shops (shopName 3-60, category enum, city 2+, PKR contact regex,
+  one shop per account) and products (name, positive PKR price, category, ownership of the target shop).
+- index.js: single route mount, helmet, global + stricter /api/auth rate limits, CORS allow-list, 10kb JSON limit,
+  env guard for MONGO_URI/JWT_SECRET; middleware/errorHandler.js hides stack traces and maps Mongoose/Multer errors.
+- Product PUT now parses multipart uploads and only updates fields that were sent (previously it wiped omitted fields).
+- seed.js + `npm run seed`: 6 vendors, 18 products, verified Unsplash photos; re-running refreshes seeded shops in place.
+- Verified: 40 validation/security assertions + 11 multipart assertions on a throwaway `unify_audit_test` DB;
+  live API returned vendors=6, products=18 on the real `unify` DB; client production build passes.
+
 ## Files created
 Section 1:
 index.js, .env
@@ -88,6 +100,13 @@ routes/recommendations.js: GET / (optionalAuth), POST /track (protect) — /api/
 Scoring: onboarding tag match +3, each view of that category +1 (capped 5), popularity fill, limit default 8 / max 24.
 trackView uses $push + $slice:-50 so the history never grows past 50 entries.
 
+Section 6 - backend audit + seed:
+middleware/validate.js (shared express-validator rules + handleValidation)
+routes/auth.js, routes/vendors.js, routes/products.js, routes/users.js (rewritten with strict rules)
+middleware/auth.js (requireRole guard), middleware/errorHandler.js (sanitised errors)
+index.js (security middleware, env guard, exported app/start), seed.js, .env.example
+Client: lib/validate.js (password strength), Register/Login/Dashboard aligned with the backend rules.
+
 ## Packages installed
 Root: express, nodemon, ejs, mongoose, express-session, dotenv, jsonwebtoken, bcryptjs, multer, cloudinary, cors
 Client: react, axios, react-router-dom, @tanstack/react-query, zustand, react-hot-toast
@@ -95,7 +114,9 @@ Client: react, axios, react-router-dom, @tanstack/react-query, zustand, react-ho
 ## Open issues
 - Cloudinary keys are not set, so uploads land in ./uploads and are served by the backend at /uploads/<file>.
   Once the keys exist, utils/upload.js switches to the Cloudinary secure_url automatically.
-- The local Mongo DB (unify) is empty, so Home shows the "No vendors yet" EmptyState until data is seeded.
+- The local Mongo DB (unify) now has the six seed vendors and 18 products. `npm run seed` is safe to re-run:
+  it upserts the seed users/shops and replaces only their products.
+- The `other` vendor category exists in the model but is not exposed by the client category list.
 - No shop-editing UI: PUT /api/vendors/:id works (protect + attachVendor) but the Dashboard My Shop tab only shows the
   summary; "Edit shop" on the vendor page lands on that summary. Section 6 polish candidate.
 - Saved product images cannot be removed one by one; uploading new photos replaces the whole gallery.
@@ -103,9 +124,8 @@ Client: react, axios, react-router-dom, @tanstack/react-query, zustand, react-ho
   Section 6 may add a real role guard.
 
 ## Notes for next session
-Progress: NotFound component created, ErrorBoundary wrapped App, `*` route exists in App.jsx (currently navigates to /). Next: responsive audit (mobile breakpoint at 768px, touch targets min 44px, font sizes min 14px), final cleanup (remove console.log, TODO comments, fix dependency arrays, .gitignore checks), and README.md.
-Verified this session: recommendations on a throw-away `unify_smoke` DB (dropped after) — guest and tagless user get
-popular order (30 > 12 > 8 > 5 sales, strategy 'popular'); after tags clay+embroidery the clay and embroidery shops
-jump to the front (strategy 'personalised'); three tracked crafts views inserted Craft Loft between them (+1 per view);
-52 further views trimmed the history back to exactly 50 and dropped Craft Loft out of the behavioural scores;
-invalid vendorId -> 400, missing token -> 401, ?limit=2 returns 2.
+Progress: backend audit and demo seeding are complete (Section 6 partly done). Remaining Section 6: responsive audit (mobile breakpoint at 768px, touch targets min 44px, font sizes min 14px), final cleanup (remove console.log, TODO comments, fix dependency arrays, .gitignore checks), and finishing README.md.
+Verified this session: 51 API smoke assertions on a throw-away `unify_audit_test` DB (dropped after) covering
+register/login/shop/product/user validation, admin-role rejection, duplicate-shop 409, product ownership 403,
+multipart create/update/delete, helmet headers, JSON 404s and the 429 auth limiter; `npm run seed` populated
+6 vendors + 18 products on `unify`; live API returned vendors=6, products=18; `npm run build` in /client passes.

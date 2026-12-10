@@ -5,31 +5,30 @@ const { upload, toImageUrls } = require('../utils/upload');
 
 const uploadImages = upload.array('images', 4); // Allow up to 4 images
 
-// Multipart form fields arrive as strings, so "false" must not become Boolean("false").
-const parseBoolean = (value) => {
-  if (value === undefined || value === null || value === '') return undefined;
-  if (typeof value === 'boolean') return value;
-  return ['true', '1', 'on', 'yes'].includes(String(value).toLowerCase());
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Multipart forms send tags as a string; validators may already have turned them into an array.
+const parseTags = (value) => {
+  if (value === undefined || value === null || value === '') return [];
+  const list = Array.isArray(value) ? value : String(value).split(',');
+  return [...new Set(list.map((tag) => String(tag).trim()).filter(Boolean))];
 };
 
-const createProduct = async (req, res) => {
+// The signed-in user must own the shop that the product belongs to.
+const findOwnedVendor = (user) => Vendor.findOne({ owner: user._id });
+
+const createProduct = async (req, res, next) => {
   try {
     if (req.user.role !== 'vendor' && req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Only vendors and admins can create products' });
     }
-    const vendor = await Vendor.findOne({ owner: req.user._id });
+
+    const vendor = await findOwnedVendor(req.user);
     if (!vendor) {
       return res.status(400).json({ message: 'Create your shop before adding products' });
     }
 
     const { name, description, price, category, tags, inStock } = req.body;
-
-    // Parse tags from comma-separated string if provided
-    let parsedTags = [];
-    if (tags) {
-      parsedTags = tags.split(',').map((tag) => tag.trim()).filter((tag) => tag);
-    }
-
     const images = await toImageUrls(req.files);
 
     const product = await Product.create({
@@ -38,54 +37,59 @@ const createProduct = async (req, res) => {
       description: description || '',
       price: Number(price),
       images,
-      category: category || vendor.category,
-      tags: parsedTags,
-      inStock: parseBoolean(inStock) ?? true,
+      category,
+      tags: parseTags(tags),
+      inStock: inStock === undefined ? true : Boolean(inStock),
     });
 
     res.status(201).json(product);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
 
-const getProducts = async (req, res) => {
+const getProducts = async (req, res, next) => {
   try {
-    const { vendorId, category, search, minPrice, maxPrice, page } = req.query;
-    let filter = {};
+    const { vendorId, category, search, minPrice, maxPrice } = req.query;
+    const filter = {};
 
     if (vendorId) filter.vendor = vendorId;
     applyCategoryFilter(filter, category);
     if (search) {
+      const pattern = escapeRegex(search.trim());
       filter.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } },
-        { tags: { $regex: search, $options: 'i' } }
+        { name: { $regex: pattern, $options: 'i' } },
+        { description: { $regex: pattern, $options: 'i' } },
+        { tags: { $regex: pattern, $options: 'i' } },
       ];
     }
-    if (minPrice) filter.price = { ...filter.price, $gte: Number(minPrice) };
-    if (maxPrice) {
-      if (!filter.price) filter.price = {};
-      filter.price.$lte = Number(maxPrice);
+
+    const min = Number(minPrice);
+    const max = Number(maxPrice);
+    if (minPrice && Number.isFinite(min)) filter.price = { $gte: min };
+    if (maxPrice && Number.isFinite(max)) {
+      filter.price = { ...filter.price, $lte: max };
     }
 
-    const pageNum = parseInt(page) || 1;
-    const limit = parseInt(req.query.limit) || 12;
+    const pageNum = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 12, 1), 50);
     const skip = (pageNum - 1) * limit;
 
-    const products = await Product.find(filter)
-      .populate('vendor', 'shopName city')
-      .skip(skip)
-      .limit(limit);
-    const total = await Product.countDocuments(filter);
+    const [products, total] = await Promise.all([
+      Product.find(filter)
+        .populate('vendor', 'shopName city coverImage')
+        .skip(skip)
+        .limit(limit),
+      Product.countDocuments(filter),
+    ]);
 
     res.json({ products, total, page: pageNum, pages: Math.ceil(total / limit) });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
 
-const getProductById = async (req, res) => {
+const getProductById = async (req, res, next) => {
   try {
     const product = await Product.findById(req.params.id).populate(
       'vendor',
@@ -94,61 +98,54 @@ const getProductById = async (req, res) => {
     if (!product) return res.status(404).json({ message: 'Product not found' });
     res.json(product);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
 
-const updateProduct = async (req, res) => {
+const updateProduct = async (req, res, next) => {
   try {
-    const vendor = await Vendor.findOne({ owner: req.user._id });
+    const vendor = await findOwnedVendor(req.user);
     if (!vendor || vendor._id.toString() !== req.product.vendor.toString()) {
       return res.status(403).json({ message: 'Not authorized - only the shop owner can update' });
     }
+
     const { name, description, price, category, tags, inStock } = req.body;
+    const updates = {};
 
-    let parsedTags = [];
-    if (Array.isArray(tags)) {
-      parsedTags = tags.map((tag) => String(tag).trim()).filter(Boolean);
-    } else if (tags) {
-      parsedTags = tags.split(',').map((tag) => tag.trim()).filter((tag) => tag);
-    }
-
-    const updates = {
-      name,
-      description: description || '',
-      price: price ? Number(price) : undefined,
-      category: category || '',
-      tags: parsedTags,
-      inStock: parseBoolean(inStock),
-    };
+    if (name !== undefined) updates.name = name;
+    if (description !== undefined) updates.description = description;
+    if (price !== undefined) updates.price = Number(price);
+    if (category !== undefined) updates.category = category;
+    if (tags !== undefined) updates.tags = parseTags(tags);
+    if (inStock !== undefined) updates.inStock = Boolean(inStock);
 
     if (req.files && req.files.length) {
       updates.images = await toImageUrls(req.files);
     }
 
     const product = await Product.findByIdAndUpdate(req.params.id, updates, {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     });
 
     if (!product) return res.status(404).json({ message: 'Product not found' });
     res.json(product);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
 
-const deleteProduct = async (req, res) => {
+const deleteProduct = async (req, res, next) => {
   try {
-    const vendor = await Vendor.findOne({ owner: req.user._id });
+    const vendor = await findOwnedVendor(req.user);
     if (!vendor || vendor._id.toString() !== req.product.vendor.toString()) {
       return res.status(403).json({ message: 'Not authorized - only the shop owner can delete' });
     }
-    const product = await Product.findByIdAndDelete(req.params.id);
-    if (!product) return res.status(404).json({ message: 'Product not found' });
+
+    await req.product.deleteOne();
     res.json({ message: 'Product deleted successfully' });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
 
@@ -160,8 +157,16 @@ const attachProduct = async (req, res, next) => {
     req.product = product;
     next();
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
 
-module.exports = { createProduct, getProducts, getProductById, updateProduct, deleteProduct, uploadImages, attachProduct };
+module.exports = {
+  createProduct,
+  getProducts,
+  getProductById,
+  updateProduct,
+  deleteProduct,
+  uploadImages,
+  attachProduct,
+};

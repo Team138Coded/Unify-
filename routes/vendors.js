@@ -1,4 +1,5 @@
 const express = require('express');
+const { param } = require('express-validator');
 const {
   createVendor,
   getVendors,
@@ -9,37 +10,45 @@ const {
   attachVendor,
   coverUpload,
 } = require('../controllers/vendorController');
-const { protect } = require('../middleware/auth');
-const { body, param } = require('express-validator');
+const { protect, requireRole } = require('../middleware/auth');
+const {
+  handleValidation,
+  shopNameRule,
+  cityRule,
+  categoryRule,
+  contactNumberRule,
+  descriptionRule,
+} = require('../middleware/validate');
 
 const router = express.Router();
 
-// Validation middleware for create vendor
 const validateCreateVendor = [
-  body('shopName').notEmpty().withMessage('Shop name required'),
-  body('category').isIn(['food', 'clothing', 'embroidery', 'clay', 'freelance', 'crafts', 'other']).withMessage('Invalid category'),
-  body('city').notEmpty().withMessage('City required'),
+  shopNameRule(),
+  categoryRule(),
+  cityRule(),
+  contactNumberRule(),
+  descriptionRule({ optional: true, max: 1000 }),
+  handleValidation,
 ];
 
-// Validation middleware for update vendor
 const validateUpdateVendor = [
-  body('shopName').optional().notEmpty().withMessage('Shop name cannot be empty'),
-  body('category')
-    .optional()
-    .isIn(['food', 'clothing', 'embroidery', 'clay', 'freelance', 'crafts', 'other'])
-    .withMessage('Invalid category'),
-  body('city').optional().notEmpty().withMessage('City cannot be empty'),
+  shopNameRule({ optional: true }),
+  categoryRule({ optional: true }),
+  cityRule({ optional: true }),
+  contactNumberRule(),
+  descriptionRule({ optional: true, max: 1000 }),
+  handleValidation,
+];
+
+const validateVendorId = [
+  param('id').isMongoId().withMessage('Invalid vendor ID'),
+  handleValidation,
 ];
 
 // @route   POST /api/vendors
-// @desc    Create a vendor shop
+// @desc    Create a vendor shop (one per account)
 // @access  Private (vendor/admin only)
-router.post(
-  '/',
-  protect,
-  validateCreateVendor,
-  createVendor
-);
+router.post('/', protect, requireRole('vendor', 'admin'), validateCreateVendor, createVendor);
 
 // @route   GET /api/vendors
 // @desc    Get all vendors with filters
@@ -54,7 +63,7 @@ router.get('/mine', protect, getMyVendor);
 // @route   GET /api/vendors/:id
 // @desc    Get vendor by ID
 // @access  Public
-router.get('/:id', getVendorById);
+router.get('/:id', validateVendorId, getVendorById);
 
 // @route   PUT /api/vendors/:id
 // @desc    Update vendor shop
@@ -62,6 +71,8 @@ router.get('/:id', getVendorById);
 router.put(
   '/:id',
   protect,
+  validateVendorId,
+  attachVendor,
   validateUpdateVendor,
   updateVendor
 );
@@ -72,7 +83,7 @@ router.put(
 router.post(
   '/:id/cover',
   protect,
-  param('id').isMongoId().withMessage('Invalid vendor ID'),
+  validateVendorId,
   attachVendor,
   coverUpload,
   uploadVendorCover
