@@ -10,7 +10,7 @@ import Badge from '../components/ui/Badge';
 import useAuth from '../hooks/useAuth';
 import useProducts from '../hooks/useProducts';
 import api from '../lib/api';
-import { CATEGORIES, categoryEmoji } from '../lib/categories';
+import { CATEGORIES, categoryLabel } from '../lib/categories';
 import { formatPrice } from '../lib/format';
 import { getErrorMessage } from '../lib/errors';
 
@@ -265,7 +265,7 @@ const Dashboard = () => {
                 <div>
                   <h2 className="dashboard__cta-title">{shop.shopName}</h2>
                   <p className="dashboard__cta-text">
-                    📍 {shop.city} · {productTotal} product{productTotal === 1 ? '' : 's'}
+                    {shop.city} · {productTotal} product{productTotal === 1 ? '' : 's'}
                   </p>
                 </div>
                 <div className="dashboard__cta-actions">
@@ -303,7 +303,7 @@ const Dashboard = () => {
                   {shop.coverImage ? (
                     <img src={shop.coverImage} alt={shop.shopName} />
                   ) : (
-                    <span aria-hidden="true">{categoryEmoji(shop.category)}</span>
+                    <span aria-hidden="true">{categoryLabel(shop.category)}</span>
                   )}
                 </div>
                 <div className="shop-summary__body">
@@ -311,8 +311,13 @@ const Dashboard = () => {
                     <h2 className="shop-summary__title">{shop.shopName}</h2>
                     <Badge category={shop.category} />
                   </div>
-                  <p className="vendor-card__city">📍 {shop.city}</p>
-                  {shop.contactNumber && <p className="vendor-card__city">📞 {shop.contactNumber}</p>}
+                  <p className="vendor-card__city">
+                    <span className="meta-dot" aria-hidden="true" />
+                    {shop.city}
+                  </p>
+                  {shop.contactNumber && (
+                    <p className="vendor-card__city">Tel. {shop.contactNumber}</p>
+                  )}
                   <p className="vendor-card__description">
                     {shop.description || 'No description added yet.'}
                   </p>
@@ -434,7 +439,6 @@ const Dashboard = () => {
               </div>
             ) : !shop ? (
               <EmptyState
-                icon="🏪"
                 title="Create your shop first"
                 subtitle="Products belong to a shop, so open yours before listing items."
                 actionLabel="Go to My Shop"
@@ -442,7 +446,6 @@ const Dashboard = () => {
               />
             ) : products.length === 0 ? (
               <EmptyState
-                icon="🛍️"
                 title="No products yet"
                 subtitle="Add your first product so buyers can find it in Explore."
                 actionLabel="Add product"
@@ -457,7 +460,7 @@ const Dashboard = () => {
                       {product.images?.[0] ? (
                         <img src={product.images[0]} alt="" />
                       ) : (
-                        <span aria-hidden="true">{categoryEmoji(product.category)}</span>
+                        <span aria-hidden="true">{categoryLabel(product.category)}</span>
                       )}
                     </div>
                     <div className="product-row__info">

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import Card from '../ui/Card';
 import Badge from '../ui/Badge';
-import { categoryEmoji } from '../../lib/categories';
+import { categoryLabel } from '../../lib/categories';
 
 const VendorCard = ({ vendor }) => (
   <Card as={Link} to={`/vendor/${vendor._id}`} className="vendor-card">
@@ -9,8 +9,8 @@ const VendorCard = ({ vendor }) => (
       {vendor.coverImage ? (
         <img className="cover__img" src={vendor.coverImage} alt={vendor.shopName} />
       ) : (
-        <span className="cover__emoji" aria-hidden="true">
-          {categoryEmoji(vendor.category)}
+        <span className="cover__label" aria-hidden="true">
+          {categoryLabel(vendor.category)}
         </span>
       )}
     </div>
@@ -19,7 +19,10 @@ const VendorCard = ({ vendor }) => (
         <h3 className="vendor-card__title">{vendor.shopName}</h3>
         <Badge category={vendor.category} />
       </div>
-      <p className="vendor-card__city">📍 {vendor.city}</p>
+      <p className="vendor-card__city">
+        <span className="meta-dot" aria-hidden="true" />
+        {vendor.city}
+      </p>
       {vendor.description && <p className="vendor-card__description">{vendor.description}</p>}
     </div>
   </Card>

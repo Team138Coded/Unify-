@@ -28,7 +28,21 @@ const App = () => (
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
-    <Toaster position="top-center" toastOptions={{ duration: 4000 }} />
+    <Toaster
+      position="top-center"
+      toastOptions={{
+        duration: 4000,
+        style: {
+          background: '#FFFFFF',
+          color: '#181C19',
+          border: '1px solid #E2DDD5',
+          borderRadius: '2px',
+          boxShadow: 'none',
+          fontFamily: "'DM Sans', sans-serif",
+          fontSize: '0.9rem',
+        },
+      }}
+    />
   </>
 );
 

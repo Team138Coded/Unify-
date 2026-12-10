@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Card from '../ui/Card';
 import Badge from '../ui/Badge';
-import { categoryEmoji } from '../../lib/categories';
+import { categoryLabel } from '../../lib/categories';
 import { formatPrice } from '../../lib/format';
 
 const ProductCard = ({ product }) => {
@@ -22,7 +22,7 @@ const ProductCard = ({ product }) => {
           />
         ) : (
           <span className="product-card__placeholder" aria-hidden="true">
-            {categoryEmoji(product.category)}
+            {categoryLabel(product.category)}
           </span>
         )}
       </div>

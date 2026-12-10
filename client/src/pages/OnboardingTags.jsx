@@ -49,7 +49,7 @@ const OnboardingTags = () => {
         </header>
 
         <div className="tag-grid">
-          {CATEGORIES.map((category) => {
+          {CATEGORIES.map((category, index) => {
             const active = selected.includes(category.value);
             return (
               <button
@@ -59,8 +59,8 @@ const OnboardingTags = () => {
                 aria-pressed={active}
                 onClick={() => toggleTag(category.value)}
               >
-                <span className="tag-card__icon" aria-hidden="true">
-                  {category.emoji}
+                <span className="tag-card__index" aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
                 </span>
                 <span className="tag-card__label">{category.label}</span>
               </button>

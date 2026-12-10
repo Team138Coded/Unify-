@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import Layout from '../components/layout/Layout';
@@ -8,7 +9,7 @@ import ProductGrid from '../components/product/ProductGrid';
 import useProducts from '../hooks/useProducts';
 import useAuth from '../hooks/useAuth';
 import api from '../lib/api';
-import { categoryEmoji } from '../lib/categories';
+import { categoryLabel } from '../lib/categories';
 import { getErrorMessage } from '../lib/errors';
 
 const VendorProfile = () => {
@@ -64,7 +65,6 @@ const VendorProfile = () => {
       <Layout>
         <div className="container" style={{ paddingTop: '48px' }}>
           <EmptyState
-            icon="🚫"
             title="Shop not found"
             subtitle={getErrorMessage(error, 'This vendor may have closed their shop.')}
             actionLabel="Browse vendors"
@@ -82,8 +82,8 @@ const VendorProfile = () => {
           {vendor.coverImage ? (
             <img className="vendor-hero__img" src={vendor.coverImage} alt={vendor.shopName} />
           ) : (
-            <span className="vendor-hero__emoji" aria-hidden="true">
-              {categoryEmoji(vendor.category)}
+            <span className="vendor-hero__label" aria-hidden="true">
+              {categoryLabel(vendor.category)}
             </span>
           )}
         </div>
@@ -94,10 +94,13 @@ const VendorProfile = () => {
               <h1 className="vendor-hero__title">{vendor.shopName}</h1>
               <Badge category={vendor.category} />
             </div>
-            <p className="vendor-hero__meta">📍 {vendor.city}</p>
+            <p className="vendor-hero__meta">
+              <span className="meta-dot" aria-hidden="true" />
+              {vendor.city}
+            </p>
             {isAuthenticated ? (
               vendor.contactNumber ? (
-                <p className="vendor-hero__meta">📞 {vendor.contactNumber}</p>
+                <p className="vendor-hero__meta">Tel. {vendor.contactNumber}</p>
               ) : (
                 <p className="vendor-hero__meta">No contact number provided yet</p>
               )
@@ -132,7 +135,6 @@ const VendorProfile = () => {
         </div>
         {products.length === 0 && !productsLoading ? (
           <EmptyState
-            icon="🛍️"
             title="No products listed yet"
             subtitle={`${vendor.shopName} has not published any products.`}
             actionLabel="Browse other vendors"

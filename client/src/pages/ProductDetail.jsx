@@ -11,7 +11,7 @@ import useProducts from '../hooks/useProducts';
 import useAuth from '../hooks/useAuth';
 import api from '../lib/api';
 import { formatPrice } from '../lib/format';
-import { categoryEmoji } from '../lib/categories';
+import { categoryLabel } from '../lib/categories';
 import { getErrorMessage } from '../lib/errors';
 
 const ProductDetail = () => {
@@ -77,7 +77,6 @@ const ProductDetail = () => {
       <Layout>
         <div className="container" style={{ paddingTop: '48px' }}>
           <EmptyState
-            icon="🚫"
             title="Product not found"
             subtitle={getErrorMessage(error, 'This product may have been removed.')}
             actionLabel="Back to explore"
@@ -115,7 +114,7 @@ const ProductDetail = () => {
                 />
               ) : (
                 <span className="detail__placeholder" aria-hidden="true">
-                  {categoryEmoji(product.category)}
+                  {categoryLabel(product.category)}
                 </span>
               )}
             </div>
@@ -165,7 +164,7 @@ const ProductDetail = () => {
                 Contact vendor
               </Button>
               {isAuthenticated && vendor?.contactNumber && (
-                <span className="detail__contact">📞 {vendor.contactNumber}</span>
+                <span className="detail__contact">Tel. {vendor.contactNumber}</span>
               )}
             </div>
 
@@ -175,12 +174,15 @@ const ProductDetail = () => {
                   {vendor.coverImage ? (
                     <img src={vendor.coverImage} alt={vendor.shopName} />
                   ) : (
-                    <span aria-hidden="true">{categoryEmoji(product.category)}</span>
+                    <span aria-hidden="true">{categoryLabel(product.category)}</span>
                   )}
                 </span>
                 <span className="vendor-mini__body">
                   <span className="vendor-mini__name">{vendor.shopName}</span>
-                  <span className="vendor-mini__city">📍 {vendor.city}</span>
+                  <span className="vendor-mini__city">
+                    <span className="meta-dot" aria-hidden="true" />
+                    {vendor.city}
+                  </span>
                 </span>
                 <span className="vendor-mini__cta">View shop →</span>
               </Link>

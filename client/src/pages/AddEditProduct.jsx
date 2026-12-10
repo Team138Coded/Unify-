@@ -324,7 +324,6 @@ const AddEditProduct = () => {
       <Layout>
         <div className="container" style={{ paddingTop: '48px' }}>
           <EmptyState
-            icon="🚫"
             title="Product not found"
             subtitle={getErrorMessage(error, 'This product may have been deleted.')}
             actionLabel="Back to my products"
@@ -340,7 +339,6 @@ const AddEditProduct = () => {
       <Layout>
         <div className="container" style={{ paddingTop: '48px' }}>
           <EmptyState
-            icon="🏪"
             title="Create your shop first"
             subtitle="Products belong to a shop, so open yours before listing items."
             actionLabel="Go to My Shop"

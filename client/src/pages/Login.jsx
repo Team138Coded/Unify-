@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import api from '../lib/api';
 import useAuth from '../hooks/useAuth';
 import Button from '../components/ui/Button';
+import Brand from '../components/layout/Brand';
 import { getErrorMessage } from '../lib/errors';
 import { isValidEmail } from '../lib/validate';
 
@@ -57,8 +58,8 @@ const Login = () => {
   return (
     <div className="auth">
       <div className="auth__card">
-        <Link to="/" className="auth__logo">
-          Unify
+        <Link to="/" className="auth__logo" aria-label="Unify home">
+          <Brand size="sm" />
         </Link>
         <h1 className="auth__title">Welcome back</h1>
         <p className="auth__subtitle">Sign in to keep discovering the hidden gems near you.</p>

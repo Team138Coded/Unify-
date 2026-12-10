@@ -38,7 +38,6 @@ const Explore = () => {
   // The draft is dropped automatically when the URL param changes (back button, category link, reset).
   const [searchDraft, setSearchDraft] = useState({ term: searchParam, param: searchParam });
   const searchTerm = searchDraft.param === searchParam ? searchDraft.term : searchParam;
-  const updateSearchTerm = (value) => setSearchDraft({ term: value, param: searchParam });
 
   // Debounce typing into the shareable ?search= query param.
   useEffect(() => {
@@ -115,6 +114,14 @@ const Explore = () => {
   return (
     <Layout>
       <div className="explore container">
+        <header className="explore__head">
+          <span className="hero__eyebrow">The market</span>
+          <h1 className="explore__title">Explore local shops</h1>
+          <p className="explore__subtitle">
+            Browse vendors and products from independent makers across Pakistan.
+          </p>
+        </header>
+
         <aside className="explore__sidebar">
           <div className="filter-group">
             <h2 className="filter-group__title">Categories</h2>
@@ -125,9 +132,7 @@ const Explore = () => {
                   checked={categories.includes(category.value)}
                   onChange={() => toggleCategory(category.value)}
                 />
-                <span>
-                  {category.emoji} {category.label}
-                </span>
+                <span>{category.label}</span>
               </label>
             ))}
           </div>
@@ -220,7 +225,6 @@ const Explore = () => {
 
           {activeQuery.error ? (
             <EmptyState
-              icon="⚠️"
               title="Could not load results"
               subtitle="The server did not respond. Check your connection and try again."
               actionLabel="Try again"
@@ -234,7 +238,6 @@ const Explore = () => {
             )
           ) : items.length === 0 ? (
             <EmptyState
-              icon="🔍"
               title="No results match those filters"
               subtitle="Try removing a category, widening the price range, or searching a different word."
               actionLabel="Clear filters"

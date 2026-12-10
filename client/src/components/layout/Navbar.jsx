@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
+import Brand from './Brand';
 
 const Navbar = () => {
   const { user, isAuthenticated, logout } = useAuth();
@@ -18,8 +19,8 @@ const Navbar = () => {
   return (
     <header className="navbar">
       <div className="navbar__inner container">
-        <Link to="/" className="navbar__logo" onClick={closeMenu}>
-          Unify
+        <Link to="/" className="navbar__logo" onClick={closeMenu} aria-label="Unify home">
+          <Brand />
         </Link>
 
         <button
@@ -29,7 +30,7 @@ const Navbar = () => {
           aria-label="Toggle navigation"
           onClick={() => setOpen((value) => !value)}
         >
-          <span aria-hidden="true">{open ? '✕' : '☰'}</span>
+          {open ? 'Close' : 'Menu'}
         </button>
 
         <nav className={`navbar__links ${open ? 'navbar__links--open' : ''}`.trim()}>
