@@ -89,6 +89,20 @@ const Home = () => {
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const accents = reduceMotion ? [] : Array.from(root.querySelectorAll('[data-parallax]'));
+    // Editorial art drifts against the viewport centre. Cache each start point once
+    // so the animation loop never reads layout every frame.
+    const artItems = reduceMotion
+      ? []
+      : Array.from(root.querySelectorAll('[data-art]')).map((node) => {
+          const rect = node.getBoundingClientRect();
+          return {
+            node,
+            center: rect.top + window.scrollY + rect.height / 2,
+            y: Number(node.dataset.artY) || 0,
+            scale: Number(node.dataset.artScale) || 0,
+            rotate: Number(node.dataset.artRotate) || 0,
+          };
+        });
     const track = tickerRef.current;
 
     const paintBackdrop = () => {
@@ -122,6 +136,16 @@ const Home = () => {
       accents.forEach((node) => {
         const factor = Number(node.dataset.parallax) || 0;
         node.style.transform = `translate3d(0, ${(scrollY * factor).toFixed(1)}px, 0)`;
+      });
+
+      artItems.forEach((item) => {
+        // -1 when the art is a screen above the centre, 0 at the centre, 1 below.
+        const local = Math.max(
+          Math.min((scrollY + window.innerHeight / 2 - item.center) / window.innerHeight, 2),
+          -2
+        );
+        const scale = Math.min(Math.max(1 + local * item.scale, 0.85), 1.15);
+        item.node.style.transform = `translate3d(0, ${(local * item.y).toFixed(1)}px, 0) scale(${scale.toFixed(4)}) rotate(${(local * item.rotate).toFixed(2)}deg)`;
       });
 
       if (track) {
@@ -224,29 +248,39 @@ const Home = () => {
                       strokeWidth="2"
                     />
                     <path
+                      className="art-anim"
+                      data-art
+                      data-art-y="-10"
+                      data-art-scale="0.03"
                       d="M78 244V140a82 82 0 0 1 164 0v104"
                       fill="none"
                       stroke="var(--color-primary)"
                       strokeWidth="1"
                       opacity="0.45"
                     />
-                    <path d="M52 84h216l18 52H34z" fill="var(--color-accent)" />
-                    <path
-                      d="M98 84l-8 52M160 84v52M222 84l8 52"
-                      stroke="var(--color-bg-sage)"
-                      strokeWidth="7"
-                    />
-                    {[0, 1, 2, 3, 4, 5, 6, 7].map((scallop) => (
-                      <circle
-                        key={scallop}
-                        cx={44 + scallop * 33}
-                        cy="136"
-                        r="16"
-                        fill="var(--color-accent)"
+                    <g className="art-anim" data-art data-art-y="14" data-art-rotate="-0.8">
+                      <path d="M52 84h216l18 52H34z" fill="var(--color-accent)" />
+                      <path
+                        d="M98 84l-8 52M160 84v52M222 84l8 52"
+                        stroke="var(--color-bg-sage)"
+                        strokeWidth="7"
                       />
-                    ))}
-                    <path d="M34 244h252" stroke="var(--color-primary)" strokeWidth="2" />
-                    <circle cx="160" cy="212" r="3" fill="var(--color-accent)" />
+                    </g>
+                    <g className="art-anim" data-art data-art-y="22" data-art-scale="0.05">
+                      {[0, 1, 2, 3, 4, 5, 6, 7].map((scallop) => (
+                        <circle
+                          key={scallop}
+                          cx={44 + scallop * 33}
+                          cy="136"
+                          r="16"
+                          fill="var(--color-accent)"
+                        />
+                      ))}
+                    </g>
+                    <g className="art-anim" data-art data-art-y="-4">
+                      <path d="M34 244h252" stroke="var(--color-primary)" strokeWidth="2" />
+                      <circle cx="160" cy="212" r="3" fill="var(--color-accent)" />
+                    </g>
                   </svg>
                 </div>
                 <div className="market-panel__foot">
@@ -273,6 +307,12 @@ const Home = () => {
           </div>
         </section>
 
+        <div className="awning-divider" aria-hidden="true">
+          {Array.from({ length: 18 }).map((_, index) => (
+            <span className="awning-divider__scallop" key={index} />
+          ))}
+        </div>
+
         <div className="craft-ticker" aria-label="What people make on Unify">
           <div className="craft-ticker__track" ref={tickerRef}>
             <TickerGroup />
@@ -281,6 +321,25 @@ const Home = () => {
         </div>
 
         <section className="home-section home-section--categories">
+          <div className="craft-decor" aria-hidden="true">
+            <svg
+              className="craft-arch"
+              data-art
+              data-art-y="-30"
+              data-art-rotate="0.3"
+              viewBox="0 0 400 400"
+              fill="none"
+            >
+              <path d="M20 390V180a180 180 0 0 1 360 0v210" stroke="currentColor" strokeWidth="1.4" />
+              <path d="M92 390V190a108 108 0 0 1 216 0v200" stroke="currentColor" strokeWidth="1.2" />
+              <path d="M162 390V206a38 38 0 0 1 76 0v184" stroke="currentColor" strokeWidth="1" />
+              <path d="M20 54h360" stroke="currentColor" strokeWidth="1.2" />
+            </svg>
+            <span className="craft-stamp craft-stamp--categories" data-art data-art-y="24" data-art-rotate="-0.5">
+              <span>CRFT · 01</span>
+              <span>33.77° N · 72.75° E</span>
+            </span>
+          </div>
           <div className="container">
             <Reveal className="section__head">
               <h2 className="section__title">Featured categories</h2>
@@ -339,6 +398,10 @@ const Home = () => {
               <path d="M105 400V195a95 95 0 0 1 190 0v205" stroke="currentColor" strokeWidth="1.2" />
             </svg>
           </div>
+          <span className="craft-stamp craft-stamp--forest" data-art data-art-y="-22" data-art-rotate="0.4">
+            <span>EST. 2026</span>
+            <span>WAH CANTT · ISLAMABAD</span>
+          </span>
           <div className="container">
             <Reveal className="section__head section__head--forest">
               <span className="band__eyebrow">The Unify way</span>

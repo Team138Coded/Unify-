@@ -6,6 +6,8 @@ export const PAK_CONTACT_PATTERN = /^(03\d{2}-?\d{7}|\+923\d{9})$/;
 export const PAK_CONTACT_HINT = 'Use 03XX-XXXXXXX or +923XXXXXXXXX';
 export const CNIC_PATTERN = /^\d{5}-\d{7}-\d{1}$/;
 export const CNIC_HINT = 'Use the 13-digit CNIC, e.g. 12345-1234567-1';
+export const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
+export const USERNAME_HINT = '3 to 20 lowercase letters, numbers or underscores';
 
 export const PASSWORD_HINT =
   'At least 8 characters with one uppercase letter, one lowercase letter and one number.';
@@ -35,6 +37,11 @@ export const isValidPakContact = (value) => {
 };
 
 export const normalizePakContact = (value) => String(value).trim().replace(/[\s()]/g, '');
+
+export const isValidUsername = (value) => USERNAME_PATTERN.test(String(value));
+
+export const formatUsername = (value) =>
+  String(value).toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20);
 
 export const isValidCnic = (value) => CNIC_PATTERN.test(String(value).trim());
 

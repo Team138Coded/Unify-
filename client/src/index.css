@@ -3800,3 +3800,140 @@ a.card:focus-visible {
   margin-top: 28px;
   padding: 24px;
 }
+
+/* ---------- Register: role-based fields ---------- */
+
+.auth__card--wide {
+  max-width: 660px;
+}
+
+.auth__dynamic {
+  animation: auth-fields-in 0.3s ease both;
+}
+
+@keyframes auth-fields-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.auth__section-label {
+  margin: 22px 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+/* ---------- Home editorial art ---------- */
+
+.art-anim {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.awning-divider {
+  display: flex;
+  gap: 2px;
+  height: 22px;
+  padding: 0 10px;
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+.awning-divider__scallop {
+  flex: 1 1 0;
+  min-width: 34px;
+  background: rgba(224, 83, 36, 0.14);
+  border-top: 1px solid rgba(224, 83, 36, 0.3);
+  border-radius: 0 0 999px 999px;
+}
+
+.home-section--categories {
+  position: relative;
+  overflow: hidden;
+}
+
+.craft-decor {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.home-section--categories .container {
+  position: relative;
+  z-index: 1;
+}
+
+.craft-arch {
+  position: absolute;
+  top: -60px;
+  right: -80px;
+  width: clamp(240px, 34vw, 440px);
+  height: auto;
+  color: rgba(20, 69, 43, 0.1);
+  will-change: transform;
+}
+
+.craft-stamp {
+  position: absolute;
+  display: grid;
+  gap: 3px;
+  padding: 9px 16px;
+  font-size: 0.6rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  will-change: transform;
+}
+
+.craft-stamp--categories {
+  top: 64px;
+  right: 32px;
+  color: rgba(224, 83, 36, 0.55);
+}
+
+.craft-stamp--forest {
+  top: clamp(56px, 8vw, 104px);
+  right: 40px;
+  z-index: 1;
+  color: rgba(250, 249, 246, 0.4);
+}
+
+@media (max-width: 900px) {
+  .craft-stamp {
+    display: none;
+  }
+
+  .craft-arch {
+    top: -40px;
+    right: -110px;
+    opacity: 0.7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth__dynamic {
+    animation: none;
+  }
+
+  .art-anim,
+  .craft-arch,
+  .craft-stamp {
+    transform: none !important;
+  }
+}

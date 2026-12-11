@@ -15,6 +15,8 @@ const viewEntrySchema = new mongoose.Schema(
 const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
+    // Buyers choose a username at signup; older and vendor accounts may not have one.
+    username: { type: String, unique: true, sparse: true, lowercase: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     password: { type: String, required: true, minlength: 6 },
     role: { type: String, enum: ['buyer', 'vendor', 'admin'], default: 'buyer' },

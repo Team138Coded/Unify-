@@ -64,6 +64,31 @@ Cloudinary keys: not set yet. Use the placeholder URL fallback until they are ad
   render with no console errors; CNIC auto-hyphen produced 12345-1234567-1. Buyer onboarding and a real shop submit
   were not run (they would write to the demo DB).
 
+## Register role split and storefront scroll art (done this session)
+- models/User.js: add `username` (unique, sparse, lowercase). Buyers must set one; vendors and older accounts do not.
+- middleware/validate.js: USERNAME_REGEX + usernameRule (3-20 lowercase letters, numbers, underscores).
+  phoneRule, fullAddressRule and deliveryAddressRule gained a required mode with clear "... is required" messages.
+- routes/auth.js: POST /auth/register runs multer `verificationProof`, common rules (name, email, password, role), then
+  only the rules for the posted role: buyer = username, phone, city, deliveryAddress; vendor = shopName, businessType,
+  category, city, fullAddress, contactNumber, whatsapp, CNIC. Note: chaining `.if()` after rules does not skip them;
+  the route now runs the selected rule array directly.
+- controllers/authController.js: buyer gets a User; vendor gets a User plus a Vendor shop (verificationStatus pending,
+  proof through utils/upload). Duplicate email/username return field errors. A failed vendor create deletes the new
+  user and the uploaded file.
+- Register.jsx: role toggle at the top, fields swap with a short fade. Buyer: full name, username (auto lowercased),
+  email, phone, city, delivery address, password + confirm. Vendor: owner name, shop name, business type, category,
+  email, phone, WhatsApp, city, CNIC (auto hyphen), full address, proof image with preview, password + confirm.
+  Submit is multipart FormData; buyer goes to /onboarding, vendor goes to /dashboard?tab=shop.
+- Home.jsx + index.css: storefront art (inner arch, awning, scallops, base) and four new page elements (awning
+  divider, concentric arch, two craft stamps) drift in the existing requestAnimationFrame loop. Motion is
+  viewport-relative and clamped so the illustration never breaks apart; reduced-motion gets a static page.
+- Verified: `npm run build` passes (173 modules), oxlint 0 errors. Register API on a throwaway `unify_reg_test` DB
+  (dropped after): buyer 201, duplicate username 400, missing buyer fields 400 with field messages, vendor 201 with
+  pending shop, bad CNIC 400, buyer login 200, shop visible in GET /api/vendors; the test upload was removed.
+  Browser: /register shows the right fields for Buyer and Seller / Vendor, the toggle switches them and there are no
+  console errors. Scroll motion was not watched because the preview froze animations; the transforms were read once
+  while scrolling and stay within the clamped range.
+
 ## Files created
 Section 1:
 index.js, .env

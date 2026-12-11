@@ -9,6 +9,7 @@ const BUSINESS_TYPES = ['individual_home', 'cottage_workshop', 'registered_busin
 const PAK_CONTACT_REGEX = /^(03\d{2}-?\d{7}|\+923\d{9})$/;
 const CNIC_REGEX = /^\d{5}-\d{7}-\d{1}$/;
 const PERSON_NAME_REGEX = /^[A-Za-z ]+$/;
+const USERNAME_REGEX = /^[a-z0-9_]{3,20}$/;
 
 // Turns express-validator results into a field-level 400 payload:
 // { message, errors: [{ field, message }] }
@@ -77,6 +78,22 @@ const passwordRule = (field = 'password') =>
     .matches(/\d/)
     .withMessage('Password must include at least one number');
 
+const usernameRule = ({ optional = false } = {}) => {
+  const chain = body('username');
+  if (optional) chain.optional({ values: 'falsy' });
+  return chain
+    .exists({ values: 'falsy' })
+    .withMessage('Username is required')
+    .bail()
+    .isString()
+    .withMessage('Username must be text')
+    .bail()
+    .trim()
+    .toLowerCase()
+    .matches(USERNAME_REGEX)
+    .withMessage('Username must be 3 to 20 lowercase letters, numbers or underscores');
+};
+
 const roleRule = () =>
   body('role')
     .optional({ values: 'falsy' })
@@ -122,6 +139,11 @@ const categoryRule = ({ optional = false } = {}) => {
 const phoneRule = (field = 'phone', { optional = false } = {}) => {
   const chain = body(field);
   if (optional) chain.optional({ values: 'falsy' });
+  else
+    chain
+      .exists({ values: 'falsy' })
+      .withMessage('Phone number is required')
+      .bail();
   return chain
     .isString()
     .withMessage('Phone number must be text')
@@ -131,13 +153,20 @@ const phoneRule = (field = 'phone', { optional = false } = {}) => {
     .withMessage('Enter a valid Pakistani number, e.g. 0301-2345678 or +923012345678');
 };
 
-const contactNumberRule = () => phoneRule('contactNumber', { optional: true });
+const contactNumberRule = ({ optional = true } = {}) =>
+  phoneRule('contactNumber', { optional });
 
-const whatsappNumberRule = () => phoneRule('whatsappNumber', { optional: true });
+const whatsappNumberRule = ({ optional = true } = {}) =>
+  phoneRule('whatsappNumber', { optional });
 
 const fullAddressRule = ({ optional = false } = {}) => {
   const chain = body('fullAddress');
   if (optional) chain.optional({ values: 'falsy' });
+  else
+    chain
+      .exists({ values: 'falsy' })
+      .withMessage('Full address is required')
+      .bail();
   return chain
     .isString()
     .withMessage('Full address must be text')
@@ -167,15 +196,22 @@ const businessTypeRule = ({ optional = true } = {}) => {
     .withMessage(`Business type must be one of: ${BUSINESS_TYPES.join(', ')}`);
 };
 
-const deliveryAddressRule = () =>
-  body('deliveryAddress')
-    .optional({ values: 'falsy' })
+const deliveryAddressRule = ({ optional = true } = {}) => {
+  const chain = body('deliveryAddress');
+  if (optional) chain.optional({ values: 'falsy' });
+  else
+    chain
+      .exists({ values: 'falsy' })
+      .withMessage('Delivery address is required')
+      .bail();
+  return chain
     .isString()
     .withMessage('Delivery address must be text')
     .bail()
     .trim()
     .isLength({ min: 5, max: 300 })
     .withMessage('Delivery address must be between 5 and 300 characters');
+};
 
 const descriptionRule = ({ optional = true, max = 1000 } = {}) => {
   const chain = body('description');
@@ -243,8 +279,10 @@ module.exports = {
   BUSINESS_TYPES,
   PAK_CONTACT_REGEX,
   CNIC_REGEX,
+  USERNAME_REGEX,
   handleValidation,
   nameRule,
+  usernameRule,
   emailRule,
   passwordRule,
   roleRule,
