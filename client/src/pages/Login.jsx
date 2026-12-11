@@ -126,6 +126,15 @@ const Login = () => {
           </Button>
         </form>
 
+        <div className="auth__roles">
+          <p>
+            <strong>Buyers</strong> browse shops and order from local makers.
+          </p>
+          <p>
+            <strong>Sellers / Vendors</strong> open a shop and list their own products.
+          </p>
+        </div>
+
         <p className="auth__switch">
           New to Unify? <Link to="/register">Create an account</Link>
         </p>

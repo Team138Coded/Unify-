@@ -9,6 +9,7 @@ const {
   uploadVendorCover,
   attachVendor,
   coverUpload,
+  verificationProofUpload,
 } = require('../controllers/vendorController');
 const { protect, requireRole } = require('../middleware/auth');
 const {
@@ -18,6 +19,10 @@ const {
   categoryRule,
   contactNumberRule,
   descriptionRule,
+  fullAddressRule,
+  cnicRule,
+  businessTypeRule,
+  whatsappNumberRule,
 } = require('../middleware/validate');
 
 const router = express.Router();
@@ -27,6 +32,10 @@ const validateCreateVendor = [
   categoryRule(),
   cityRule(),
   contactNumberRule(),
+  fullAddressRule({ optional: true }),
+  cnicRule({ optional: true }),
+  businessTypeRule({ optional: true }),
+  whatsappNumberRule(),
   descriptionRule({ optional: true, max: 1000 }),
   handleValidation,
 ];
@@ -36,6 +45,10 @@ const validateUpdateVendor = [
   categoryRule({ optional: true }),
   cityRule({ optional: true }),
   contactNumberRule(),
+  fullAddressRule({ optional: true }),
+  cnicRule({ optional: true }),
+  businessTypeRule({ optional: true }),
+  whatsappNumberRule(),
   descriptionRule({ optional: true, max: 1000 }),
   handleValidation,
 ];
@@ -46,9 +59,16 @@ const validateVendorId = [
 ];
 
 // @route   POST /api/vendors
-// @desc    Create a vendor shop (one per account)
+// @desc    Create a vendor shop (one per account) with an optional verification proof image
 // @access  Private (vendor/admin only)
-router.post('/', protect, requireRole('vendor', 'admin'), validateCreateVendor, createVendor);
+router.post(
+  '/',
+  protect,
+  requireRole('vendor', 'admin'),
+  verificationProofUpload,
+  validateCreateVendor,
+  createVendor
+);
 
 // @route   GET /api/vendors
 // @desc    Get all vendors with filters
@@ -71,8 +91,10 @@ router.get('/:id', validateVendorId, getVendorById);
 router.put(
   '/:id',
   protect,
+  requireRole('vendor', 'admin'),
   validateVendorId,
   attachVendor,
+  verificationProofUpload,
   validateUpdateVendor,
   updateVendor
 );

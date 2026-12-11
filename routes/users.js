@@ -7,12 +7,23 @@ const {
   changePassword,
 } = require('../controllers/userController');
 const { protect } = require('../middleware/auth');
-const { INTEREST_TAGS, handleValidation, nameRule, passwordRule } = require('../middleware/validate');
+const {
+  INTEREST_TAGS,
+  handleValidation,
+  nameRule,
+  passwordRule,
+  phoneRule,
+  cityRule,
+  deliveryAddressRule,
+} = require('../middleware/validate');
 
 const router = express.Router();
 
 const validateProfile = [
   nameRule('name', { optional: true }),
+  phoneRule('phone', { optional: true }),
+  cityRule({ optional: true }),
+  deliveryAddressRule(),
   body('avatar')
     .optional({ values: 'falsy' })
     .isString()
@@ -54,7 +65,7 @@ const validatePasswordChange = [
 router.get('/profile', protect, getProfile);
 
 // @route   PUT /api/users/profile
-// @desc    Update name and avatar
+// @desc    Update name, phone, city, delivery address and avatar
 // @access  Private
 router.put('/profile', protect, validateProfile, updateProfile);
 

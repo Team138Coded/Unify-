@@ -12,10 +12,13 @@ const getProfile = async (req, res, next) => {
 
 const updateProfile = async (req, res, next) => {
   try {
-    const { name, avatar } = req.body;
+    const { name, phone, city, deliveryAddress, avatar } = req.body;
     const updates = {};
 
     if (name !== undefined) updates.name = name;
+    if (phone !== undefined) updates.phone = phone;
+    if (city !== undefined) updates.city = city;
+    if (deliveryAddress !== undefined) updates.deliveryAddress = deliveryAddress;
     if (avatar !== undefined) updates.avatar = avatar;
 
     if (!Object.keys(updates).length) {

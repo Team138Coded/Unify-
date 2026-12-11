@@ -18,6 +18,9 @@ const userSchema = new mongoose.Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     password: { type: String, required: true, minlength: 6 },
     role: { type: String, enum: ['buyer', 'vendor', 'admin'], default: 'buyer' },
+    phone: { type: String, trim: true, default: '' },
+    city: { type: String, trim: true, default: '' },
+    deliveryAddress: { type: String, trim: true, default: '' },
     avatar: { type: String, default: '' },
     onboardingTags: {
       type: [{ type: String, enum: TAGS }],

@@ -11,7 +11,9 @@ import PasswordChecklist from '../components/ui/PasswordChecklist';
 import useAuth from '../hooks/useAuth';
 import useProducts from '../hooks/useProducts';
 import api from '../lib/api';
-import { CATEGORIES, categoryLabel } from '../lib/categories';
+import SellerSetupForm from '../components/vendor/SellerSetupForm';
+import { categoryLabel } from '../lib/categories';
+import { businessTypeLabel } from '../lib/businessTypes';
 import { formatPrice } from '../lib/format';
 import { getErrorMessage } from '../lib/errors';
 import {
@@ -65,17 +67,12 @@ const Dashboard = () => {
     refetch: refetchProducts,
   } = useProducts({ vendorId: shop?._id, limit: 12 }, { enabled: Boolean(shop?._id) });
 
-  const [shopForm, setShopForm] = useState({
-    shopName: '',
-    category: 'food',
-    city: '',
-    contactNumber: '',
-    description: '',
+  const [profileForm, setProfileForm] = useState({
+    name: user?.name ?? '',
+    phone: user?.phone ?? '',
+    city: user?.city ?? '',
+    deliveryAddress: user?.deliveryAddress ?? '',
   });
-  const [shopErrors, setShopErrors] = useState({});
-  const [savingShop, setSavingShop] = useState(false);
-
-  const [profileForm, setProfileForm] = useState({ name: user?.name ?? '' });
   const [profileErrors, setProfileErrors] = useState({});
   const [savingProfile, setSavingProfile] = useState(false);
 
@@ -93,63 +90,6 @@ const Dashboard = () => {
     setParams(next, { replace: true });
   };
 
-  const handleShopChange = (event) => {
-    const { name, value } = event.target;
-    setShopForm((prev) => ({ ...prev, [name]: value }));
-    setShopErrors((prev) => ({ ...prev, [name]: undefined }));
-  };
-
-  const handleCreateShop = async (event) => {
-    event.preventDefault();
-    const next = {};
-    const shopName = shopForm.shopName.trim();
-    const city = shopForm.city.trim();
-    const contact = shopForm.contactNumber.trim();
-    const description = shopForm.description.trim();
-
-    if (!shopName) next.shopName = 'Shop name is required';
-    else if (shopName.length < 3 || shopName.length > 60) {
-      next.shopName = 'Shop name must be between 3 and 60 characters';
-    }
-
-    if (!city) next.city = 'City is required';
-    else if (city.length < 2 || city.length > 60) {
-      next.city = 'City must be between 2 and 60 characters';
-    }
-
-    if (contact && !isValidPakContact(contact)) next.contactNumber = PAK_CONTACT_HINT;
-    if (description.length > 1000) next.description = 'Description must be 1000 characters or fewer';
-
-    setShopErrors(next);
-    if (Object.keys(next).length > 0) return;
-
-    setSavingShop(true);
-    try {
-      const { data } = await api.post('/vendors', {
-        shopName,
-        category: shopForm.category,
-        city,
-        contactNumber: contact,
-        description,
-      });
-      queryClient.setQueryData(['vendor', 'mine'], data);
-      queryClient.invalidateQueries({ queryKey: ['vendors'] });
-      toast.success('Your shop is live');
-    } catch (error) {
-      const fieldErrors = error?.response?.data?.errors;
-      if (Array.isArray(fieldErrors)) {
-        setShopErrors(
-          Object.fromEntries(
-            fieldErrors.filter((item) => item.field).map((item) => [item.field, item.message])
-          )
-        );
-      }
-      toast.error(getErrorMessage(error, 'Could not create your shop'));
-    } finally {
-      setSavingShop(false);
-    }
-  };
-
   const handleDeleteProduct = async (product) => {
     if (!window.confirm(`Delete "${product.name}"? This cannot be undone.`)) return;
     try {
@@ -162,24 +102,43 @@ const Dashboard = () => {
     }
   };
 
+  const handleProfileChange = (event) => {
+    const { name, value } = event.target;
+    setProfileForm((prev) => ({ ...prev, [name]: value }));
+    setProfileErrors((prev) => ({ ...prev, [name]: undefined }));
+  };
+
   const handleSaveProfile = async (event) => {
     event.preventDefault();
+    const next = {};
     const name = profileForm.name.trim();
-    let nameError;
+    const phone = profileForm.phone.trim();
+    const city = profileForm.city.trim();
+    const deliveryAddress = profileForm.deliveryAddress.trim();
 
-    if (!name) nameError = 'Name is required';
-    else if (name.length < 2 || name.length > 50) nameError = 'Name must be between 2 and 50 characters';
-    else if (!isValidPersonName(name)) nameError = 'Name can only contain letters and spaces';
+    if (!name) next.name = 'Name is required';
+    else if (name.length < 2 || name.length > 50) next.name = 'Name must be between 2 and 50 characters';
+    else if (!isValidPersonName(name)) next.name = 'Name can only contain letters and spaces';
 
-    if (nameError) {
-      setProfileErrors({ name: nameError });
-      return;
+    if (phone && !isValidPakContact(phone)) next.phone = PAK_CONTACT_HINT;
+    if (city && (city.length < 2 || city.length > 60)) {
+      next.city = 'City must be between 2 and 60 characters';
+    }
+    if (deliveryAddress && (deliveryAddress.length < 5 || deliveryAddress.length > 300)) {
+      next.deliveryAddress = 'Delivery address must be between 5 and 300 characters';
     }
 
-    setProfileErrors({});
+    setProfileErrors(next);
+    if (Object.keys(next).length > 0) return;
+
     setSavingProfile(true);
     try {
-      const { data } = await api.put('/users/profile', { name });
+      const { data } = await api.put('/users/profile', {
+        name,
+        phone,
+        city,
+        deliveryAddress,
+      });
       setAuth(data.user, token);
       toast.success('Profile updated');
     } catch (error) {
@@ -283,8 +242,18 @@ const Dashboard = () => {
                     <span className="stat__value">{productsLoading ? '—' : productTotal}</span>
                   </div>
                   <div className="card stat">
-                    <span className="stat__label">Shop status</span>
-                    <span className="stat__value">{shopLoading ? '—' : shop ? 'Live' : 'No shop'}</span>
+                    <span className="stat__label">Verification</span>
+                    <span className="stat__value">
+                      {shopLoading
+                        ? '—'
+                        : !shop
+                          ? 'No shop'
+                          : shop.verificationStatus === 'verified'
+                            ? 'Verified'
+                            : shop.verificationStatus === 'rejected'
+                              ? 'Rejected'
+                              : 'Pending'}
+                    </span>
                   </div>
                   <div className="card stat">
                     <span className="stat__label">Shop views</span>
@@ -369,11 +338,19 @@ const Dashboard = () => {
                   <div className="vendor-card__head">
                     <h2 className="shop-summary__title">{shop.shopName}</h2>
                     <Badge category={shop.category} />
+                    <span className={`status-badge status-badge--${shop.verificationStatus || 'pending'}`}>
+                      {shop.verificationStatus === 'verified'
+                        ? 'Verified'
+                        : shop.verificationStatus === 'rejected'
+                          ? 'Verification rejected'
+                          : 'Verification pending'}
+                    </span>
                   </div>
                   <p className="vendor-card__city">
                     <span className="meta-dot" aria-hidden="true" />
                     {shop.city}
                   </p>
+                  <p className="vendor-card__city">{businessTypeLabel(shop.businessType)}</p>
                   {shop.contactNumber && (
                     <p className="vendor-card__city">Tel. {shop.contactNumber}</p>
                   )}
@@ -389,124 +366,15 @@ const Dashboard = () => {
                 </div>
               </div>
             ) : (
-              <form className="card dashboard__form" onSubmit={handleCreateShop} noValidate>
-                <h2 className="dashboard__form-title">Create your shop</h2>
-                <p className="dashboard__form-text">
-                  This is what buyers see when they open your shop page.
-                </p>
-
-                <div className="form-field">
-                  <label className="form-field__label" htmlFor="shop-name">
-                    Shop name
-                  </label>
-                  <input
-                    id="shop-name"
-                    name="shopName"
-                    className={`input ${shopErrors.shopName ? 'input--error' : ''}`.trim()}
-                    value={shopForm.shopName}
-                    onChange={handleShopChange}
-                    maxLength={60}
-                    aria-invalid={Boolean(shopErrors.shopName)}
-                    aria-describedby={shopErrors.shopName ? 'shop-name-error' : undefined}
-                  />
-                  {shopErrors.shopName && (
-                    <span className="form-field__error" id="shop-name-error">
-                      {shopErrors.shopName}
-                    </span>
-                  )}
-                </div>
-
-                <div className="form-grid-2">
-                  <div className="form-field">
-                    <label className="form-field__label" htmlFor="shop-category">
-                      Category
-                    </label>
-                    <select
-                      id="shop-category"
-                      name="category"
-                      className="input"
-                      value={shopForm.category}
-                      onChange={handleShopChange}
-                    >
-                      {CATEGORIES.map((category) => (
-                        <option key={category.value} value={category.value}>
-                          {category.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="form-field">
-                    <label className="form-field__label" htmlFor="shop-city">
-                      City
-                    </label>
-                    <input
-                      id="shop-city"
-                      name="city"
-                      className={`input ${shopErrors.city ? 'input--error' : ''}`.trim()}
-                      value={shopForm.city}
-                      onChange={handleShopChange}
-                      maxLength={60}
-                      aria-invalid={Boolean(shopErrors.city)}
-                      aria-describedby={shopErrors.city ? 'shop-city-error' : undefined}
-                    />
-                    {shopErrors.city && (
-                      <span className="form-field__error" id="shop-city-error">
-                        {shopErrors.city}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="form-field">
-                  <label className="form-field__label" htmlFor="shop-contact">
-                    Contact number
-                  </label>
-                  <input
-                    id="shop-contact"
-                    name="contactNumber"
-                    className={`input ${shopErrors.contactNumber ? 'input--error' : ''}`.trim()}
-                    placeholder="03XX-XXXXXXX"
-                    value={shopForm.contactNumber}
-                    onChange={handleShopChange}
-                    aria-invalid={Boolean(shopErrors.contactNumber)}
-                    aria-describedby={shopErrors.contactNumber ? 'shop-contact-error' : 'shop-contact-hint'}
-                  />
-                  {shopErrors.contactNumber ? (
-                    <span className="form-field__error" id="shop-contact-error">
-                      {shopErrors.contactNumber}
-                    </span>
-                  ) : (
-                    <span className="form-field__hint" id="shop-contact-hint">
-                      Pakistani number, e.g. 0301-2345678 or +923012345678.
-                    </span>
-                  )}
-                </div>
-
-                <div className="form-field">
-                  <label className="form-field__label" htmlFor="shop-description">
-                    Description
-                  </label>
-                  <textarea
-                    id="shop-description"
-                    name="description"
-                    className={`input ${shopErrors.description ? 'input--error' : ''}`.trim()}
-                    rows={4}
-                    maxLength={1000}
-                    placeholder="Tell buyers what you make and how to order."
-                    value={shopForm.description}
-                    onChange={handleShopChange}
-                    aria-invalid={Boolean(shopErrors.description)}
-                  />
-                  {shopErrors.description && (
-                    <span className="form-field__error">{shopErrors.description}</span>
-                  )}
-                </div>
-
-                <Button type="submit" loading={savingShop}>
-                  Create shop
-                </Button>
-              </form>
+              <SellerSetupForm
+                title="Create your shop"
+                intro="This is what buyers see when they open your shop page. Your CNIC and proof stay private."
+                submitLabel="Create shop"
+                onCreated={(created) => {
+                  queryClient.setQueryData(['vendor', 'mine'], created);
+                  queryClient.invalidateQueries({ queryKey: ['vendors'] });
+                }}
+              />
             )}
           </section>
         )}
@@ -599,17 +467,76 @@ const Dashboard = () => {
                 </label>
                 <input
                   id="settings-name"
+                  name="name"
                   className={`input ${profileErrors.name ? 'input--error' : ''}`.trim()}
                   value={profileForm.name}
                   maxLength={50}
                   aria-invalid={Boolean(profileErrors.name)}
-                  onChange={(event) => {
-                    setProfileForm({ name: event.target.value });
-                    setProfileErrors((prev) => ({ ...prev, name: undefined }));
-                  }}
+                  onChange={handleProfileChange}
                 />
                 {profileErrors.name && (
                   <span className="form-field__error">{profileErrors.name}</span>
+                )}
+              </div>
+
+              <div className="form-field">
+                <label className="form-field__label" htmlFor="settings-phone">
+                  Phone
+                </label>
+                <input
+                  id="settings-phone"
+                  name="phone"
+                  type="tel"
+                  autoComplete="tel"
+                  className={`input ${profileErrors.phone ? 'input--error' : ''}`.trim()}
+                  value={profileForm.phone}
+                  placeholder="03XX-XXXXXXX"
+                  aria-invalid={Boolean(profileErrors.phone)}
+                  onChange={handleProfileChange}
+                />
+                {profileErrors.phone ? (
+                  <span className="form-field__error">{profileErrors.phone}</span>
+                ) : (
+                  <span className="form-field__hint">Pakistani number, e.g. 0301-2345678.</span>
+                )}
+              </div>
+
+              <div className="form-field">
+                <label className="form-field__label" htmlFor="settings-city">
+                  City
+                </label>
+                <input
+                  id="settings-city"
+                  name="city"
+                  autoComplete="address-level2"
+                  className={`input ${profileErrors.city ? 'input--error' : ''}`.trim()}
+                  value={profileForm.city}
+                  maxLength={60}
+                  aria-invalid={Boolean(profileErrors.city)}
+                  onChange={handleProfileChange}
+                />
+                {profileErrors.city && (
+                  <span className="form-field__error">{profileErrors.city}</span>
+                )}
+              </div>
+
+              <div className="form-field">
+                <label className="form-field__label" htmlFor="settings-address">
+                  Delivery address
+                </label>
+                <textarea
+                  id="settings-address"
+                  name="deliveryAddress"
+                  className={`input ${profileErrors.deliveryAddress ? 'input--error' : ''}`.trim()}
+                  rows={3}
+                  maxLength={300}
+                  value={profileForm.deliveryAddress}
+                  placeholder="House, street, sector and city"
+                  aria-invalid={Boolean(profileErrors.deliveryAddress)}
+                  onChange={handleProfileChange}
+                />
+                {profileErrors.deliveryAddress && (
+                  <span className="form-field__error">{profileErrors.deliveryAddress}</span>
                 )}
               </div>
 

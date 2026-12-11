@@ -28,6 +28,42 @@ Cloudinary keys: not set yet. Use the placeholder URL fallback until they are ad
 - Verified: 40 validation/security assertions + 11 multipart assertions on a throwaway `unify_audit_test` DB;
   live API returned vendors=6, products=18 on the real `unify` DB; client production build passes.
 
+## Buyer vs seller backend update (done this session)
+- models/User.js: phone, city, deliveryAddress (trimmed strings).
+- models/Vendor.js: businessType enum (individual_home | cottage_workshop | registered_business, default individual_home),
+  cnic, fullAddress, whatsappNumber, verificationProofUrl, verificationStatus (pending | verified | rejected, default pending).
+- middleware/validate.js: BUSINESS_TYPES, CNIC_REGEX, phoneRule, whatsappNumberRule, fullAddressRule, cnicRule,
+  businessTypeRule, deliveryAddressRule; contactNumberRule now reuses phoneRule.
+- routes/users.js + controllers/userController.js: PUT /profile validates and saves name, phone, city, deliveryAddress, avatar.
+- routes/vendors.js + controllers/vendorController.js: POST and PUT now accept multipart `verificationProof`
+  (multer -> Cloudinary via toImageUrls, local /uploads fallback), validate fullAddress, cnic, businessType,
+  whatsappNumber; PUT is vendor/admin only; a new proof file sets verificationStatus back to pending.
+- seed.js: every seeded owner gets phone/city/deliveryAddress and every shop gets fullAddress, whatsappNumber, cnic,
+  businessType, verificationProofUrl and verificationStatus 'verified'. Still idempotent (upserts, replaces only seed products).
+- Verified: 14 API assertions on a throwaway `unify_api_test` DB (dropped after) — admin-role rejection, weak password,
+  generic login error, bad phone 400, profile save, bad CNIC 400, shop create with proof image 201, duplicate shop 409,
+  shop update 200, bad price 400, product create/update/delete by owner; `npm run seed` = 6 vendors / 18 products on `unify`;
+  `npm run start` boots with no errors and /api/vendors returns 200.
+
+## Buyer vs seller frontend update (done this session)
+- About (/about) and Contact (/contact) pages and the 4-column forest-green footer were already in the repo; verified they
+  render with the brand theme and the Navbar links (About, Contact).
+- Register: Buyer vs Seller / Vendor toggle, strong-password checklist and inline field errors already matched the API;
+  the vendor option now reads "Seller / Vendor". Login: inline email/password checks kept, added a Buyer vs Seller explainer.
+- client/src/components/vendor/SellerSetupForm.jsx (new): structured shop setup used by onboarding and Dashboard > My Shop.
+  Fields: shop name, business type, category, city, full address, phone, WhatsApp, CNIC with auto-hyphen, description,
+  verification proof image with preview (5 MB limit); submits multipart FormData to POST /api/vendors.
+- client/src/lib/businessTypes.js (new): the three business type options. lib/validate.js: CNIC_PATTERN, isValidCnic, formatCnic.
+- OnboardingTags.jsx: vendors get the shop setup form; buyers keep tag selection plus phone, city and delivery address
+  (PUT /users/onboarding-tags then PUT /users/profile), with skip on both branches.
+- Dashboard.jsx: My Shop uses SellerSetupForm when no shop exists and shows a Verified / Verification pending /
+  Verification rejected badge plus business type when it does; Overview shows the verification state; Settings edits
+  name, phone, city and delivery address (PUT /users/profile).
+- Checked: `npm run build` passes (173 modules), oxlint 0 errors, and in the browser /about, /contact, /login,
+  /register (empty-submit errors, role toggle), /onboarding (vendor form), /dashboard?tab=settings and ?tab=shop
+  render with no console errors; CNIC auto-hyphen produced 12345-1234567-1. Buyer onboarding and a real shop submit
+  were not run (they would write to the demo DB).
+
 ## Files created
 Section 1:
 index.js, .env
@@ -119,6 +155,9 @@ Client: react, axios, react-router-dom, @tanstack/react-query, zustand, react-ho
 - The `other` vendor category exists in the model but is not exposed by the client category list.
 - No shop-editing UI: PUT /api/vendors/:id works (protect + attachVendor) but the Dashboard My Shop tab only shows the
   summary; "Edit shop" on the vendor page lands on that summary. Section 6 polish candidate.
+- Shop cnic, fullAddress and businessType are optional on create but validated when sent, so existing clients keep working;
+  there is no admin review screen for verificationStatus yet.
+- Client profile form still sends only name/avatar; phone, city and deliveryAddress are saved by the API but have no UI.
 - Saved product images cannot be removed one by one; uploading new photos replaces the whole gallery.
 - AddEditProduct has no role guard beyond the shop check: a buyer sees the "Create your shop first" EmptyState.
   Section 6 may add a real role guard.

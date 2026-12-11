@@ -12,14 +12,26 @@ const img = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=12
 
 const vendors = [
   {
-    owner: { name: 'Ayesha Khan', email: 'ayesha@unify.example' },
+    owner: {
+      name: 'Ayesha Khan',
+      email: 'ayesha@unify.example',
+      phone: '0301-2345678',
+      city: 'Wah Cantt',
+      deliveryAddress: 'House 12, Street 4, Model Town, Wah Cantt',
+    },
     shop: {
       shopName: "Amma's Kitchen",
       description:
         'Home-style Punjabi cooking from our family kitchen in Wah Cantt. Karahi is slow-cooked in small batches, rotis are baked fresh, and every order is packed the same day it is made.',
       category: 'food',
       city: 'Wah Cantt',
+      fullAddress: 'House 12, Street 4, Model Town, Wah Cantt',
       contactNumber: '0301-2345678',
+      whatsappNumber: '0301-2345678',
+      cnic: '37405-1234567-8',
+      businessType: 'individual_home',
+      verificationProofUrl: img('photo-1554224155-6726b3ff858f'),
+      verificationStatus: 'verified',
       coverImage: img('photo-1565557623262-b51c2513a641'),
       isVerified: true,
       totalSales: 42,
@@ -55,14 +67,26 @@ const vendors = [
     ],
   },
   {
-    owner: { name: 'Bilal Ahmed', email: 'bilal@unify.example' },
+    owner: {
+      name: 'Bilal Ahmed',
+      email: 'bilal@unify.example',
+      phone: '+923215551234',
+      city: 'Islamabad',
+      deliveryAddress: 'Flat 3B, G-11 Markaz, Islamabad',
+    },
     shop: {
       shopName: 'Islamabad Tiffin Co.',
       description:
         'Simple, balanced daily tiffins for students and office workers in Islamabad and Rawalpindi. Rotating weekly menus, less oil, and a daal bowl that actually tastes like home.',
       category: 'food',
       city: 'Islamabad',
+      fullAddress: 'Flat 3B, G-11 Markaz, Islamabad',
       contactNumber: '+923215551234',
+      whatsappNumber: '+923215551234',
+      cnic: '61101-7654321-3',
+      businessType: 'cottage_workshop',
+      verificationProofUrl: img('photo-1554224155-6726b3ff858f'),
+      verificationStatus: 'verified',
       coverImage: img('photo-1596797038530-2c107229654b'),
       isVerified: true,
       totalSales: 18,
@@ -98,14 +122,26 @@ const vendors = [
     ],
   },
   {
-    owner: { name: 'Fatima Hussain', email: 'fatima@unify.example' },
+    owner: {
+      name: 'Fatima Hussain',
+      email: 'fatima@unify.example',
+      phone: '0345-6789012',
+      city: 'Multan',
+      deliveryAddress: 'House 88, Gulgasht Colony, Multan',
+    },
     shop: {
       shopName: 'Multan Threads',
       description:
         'Hand-embroidered kurtis and dupattas stitched by a small team of women artisans in Multan. Every piece is made to order in 7–10 days, with fabric and thread colours chosen by you.',
       category: 'embroidery',
       city: 'Multan',
+      fullAddress: 'House 88, Gulgasht Colony, Multan',
       contactNumber: '0345-6789012',
+      whatsappNumber: '0345-6789012',
+      cnic: '36302-1122334-5',
+      businessType: 'cottage_workshop',
+      verificationProofUrl: img('photo-1554224154-26032ffc0d07'),
+      verificationStatus: 'verified',
       coverImage: img('photo-1610030469983-98e550d6193c'),
       isVerified: true,
       totalSales: 27,
@@ -141,14 +177,26 @@ const vendors = [
     ],
   },
   {
-    owner: { name: 'Usman Tariq', email: 'usman@unify.example' },
+    owner: {
+      name: 'Usman Tariq',
+      email: 'usman@unify.example',
+      phone: '0333-4567890',
+      city: 'Gujrat',
+      deliveryAddress: 'Ward 6, Jinnah Road, Gujrat',
+    },
     shop: {
       shopName: 'Mitti Studio',
       description:
         'Small-batch terracotta and stoneware pottery thrown in Gujrat. Food-safe glazes, no lead, and every piece is fired twice in our own kiln. Wholesale orders for cafés welcome.',
       category: 'clay',
       city: 'Gujrat',
+      fullAddress: 'Ward 6, Jinnah Road, Gujrat',
       contactNumber: '0333-4567890',
+      whatsappNumber: '0333-4567890',
+      cnic: '34101-9988776-1',
+      businessType: 'cottage_workshop',
+      verificationProofUrl: img('photo-1554224154-26032ffc0d07'),
+      verificationStatus: 'verified',
       coverImage: img('photo-1493106641515-6b5631de4bb9'),
       isVerified: true,
       totalSales: 35,
@@ -184,14 +232,26 @@ const vendors = [
     ],
   },
   {
-    owner: { name: 'Zainab Raza', email: 'zainab@unify.example' },
+    owner: {
+      name: 'Zainab Raza',
+      email: 'zainab@unify.example',
+      phone: '0321-9876543',
+      city: 'Lahore',
+      deliveryAddress: 'House 21, Block C, Gulberg III, Lahore',
+    },
     shop: {
       shopName: 'Zari & Co.',
       description:
         'Handmade jewelry and small crafts from Lahore. We work with brass, kundan stones, recycled glass beads and pressed flowers, assembling every piece in our Gulberg studio.',
       category: 'crafts',
       city: 'Lahore',
+      fullAddress: 'House 21, Block C, Gulberg III, Lahore',
       contactNumber: '0321-9876543',
+      whatsappNumber: '0321-9876543',
+      cnic: '35202-4455667-2',
+      businessType: 'registered_business',
+      verificationProofUrl: img('photo-1554224154-26032ffc0d07'),
+      verificationStatus: 'verified',
       coverImage: img('photo-1515562141207-7a88fb7ce338'),
       isVerified: true,
       totalSales: 51,
@@ -227,14 +287,26 @@ const vendors = [
     ],
   },
   {
-    owner: { name: 'Hamza Sheikh', email: 'hamza@unify.example' },
+    owner: {
+      name: 'Hamza Sheikh',
+      email: 'hamza@unify.example',
+      phone: '0300-1122334',
+      city: 'Rawalpindi',
+      deliveryAddress: 'Office 4, 2nd Floor, Saddar, Rawalpindi',
+    },
     shop: {
       shopName: 'Pixel Qalam',
       description:
         'Freelance brand and graphic design from Rawalpindi. Logos, packaging and social kits for small Pakistani businesses, delivered in 5–7 working days with two rounds of revisions.',
       category: 'freelance',
       city: 'Rawalpindi',
+      fullAddress: 'Office 4, 2nd Floor, Saddar, Rawalpindi',
       contactNumber: '0300-1122334',
+      whatsappNumber: '0300-1122334',
+      cnic: '37405-5566778-9',
+      businessType: 'individual_home',
+      verificationProofUrl: img('photo-1554224155-6726b3ff858f'),
+      verificationStatus: 'verified',
       coverImage: img('photo-1561070791-2526d30994b5'),
       isVerified: true,
       totalSales: 12,
@@ -290,6 +362,9 @@ const run = async () => {
 
     user.name = owner.name;
     user.role = 'vendor';
+    user.phone = owner.phone;
+    user.city = owner.city;
+    user.deliveryAddress = owner.deliveryAddress;
     user.password = SEED_PASSWORD; // hashed by the pre-save hook
     await user.save();
 

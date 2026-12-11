@@ -3,9 +3,11 @@ const { body, validationResult } = require('express-validator');
 // Keep these lists in sync with models/Vendor.js and client/src/lib/categories.js.
 const CATEGORIES = ['food', 'clothing', 'embroidery', 'clay', 'freelance', 'crafts', 'other'];
 const INTEREST_TAGS = ['food', 'clothing', 'embroidery', 'clay', 'freelance', 'crafts'];
+const BUSINESS_TYPES = ['individual_home', 'cottage_workshop', 'registered_business'];
 
 // 0301-2345678, 03012345678 or +923012345678
 const PAK_CONTACT_REGEX = /^(03\d{2}-?\d{7}|\+923\d{9})$/;
+const CNIC_REGEX = /^\d{5}-\d{7}-\d{1}$/;
 const PERSON_NAME_REGEX = /^[A-Za-z ]+$/;
 
 // Turns express-validator results into a field-level 400 payload:
@@ -117,12 +119,63 @@ const categoryRule = ({ optional = false } = {}) => {
   return chain.isIn(CATEGORIES).withMessage(`Category must be one of: ${CATEGORIES.join(', ')}`);
 };
 
-const contactNumberRule = () =>
-  body('contactNumber')
-    .optional({ values: 'falsy' })
+const phoneRule = (field = 'phone', { optional = false } = {}) => {
+  const chain = body(field);
+  if (optional) chain.optional({ values: 'falsy' });
+  return chain
+    .isString()
+    .withMessage('Phone number must be text')
+    .bail()
     .customSanitizer((value) => String(value).replace(/[\s()]/g, ''))
     .matches(PAK_CONTACT_REGEX)
     .withMessage('Enter a valid Pakistani number, e.g. 0301-2345678 or +923012345678');
+};
+
+const contactNumberRule = () => phoneRule('contactNumber', { optional: true });
+
+const whatsappNumberRule = () => phoneRule('whatsappNumber', { optional: true });
+
+const fullAddressRule = ({ optional = false } = {}) => {
+  const chain = body('fullAddress');
+  if (optional) chain.optional({ values: 'falsy' });
+  return chain
+    .isString()
+    .withMessage('Full address must be text')
+    .bail()
+    .trim()
+    .isLength({ min: 10, max: 300 })
+    .withMessage('Full address must be between 10 and 300 characters');
+};
+
+const cnicRule = ({ optional = true } = {}) => {
+  const chain = body('cnic');
+  if (optional) chain.optional({ values: 'falsy' });
+  return chain
+    .isString()
+    .withMessage('CNIC must be text')
+    .bail()
+    .trim()
+    .matches(CNIC_REGEX)
+    .withMessage('CNIC must look like 12345-1234567-1');
+};
+
+const businessTypeRule = ({ optional = true } = {}) => {
+  const chain = body('businessType');
+  if (optional) chain.optional({ values: 'falsy' });
+  return chain
+    .isIn(BUSINESS_TYPES)
+    .withMessage(`Business type must be one of: ${BUSINESS_TYPES.join(', ')}`);
+};
+
+const deliveryAddressRule = () =>
+  body('deliveryAddress')
+    .optional({ values: 'falsy' })
+    .isString()
+    .withMessage('Delivery address must be text')
+    .bail()
+    .trim()
+    .isLength({ min: 5, max: 300 })
+    .withMessage('Delivery address must be between 5 and 300 characters');
 
 const descriptionRule = ({ optional = true, max = 1000 } = {}) => {
   const chain = body('description');
@@ -187,7 +240,9 @@ const tagsRule = () =>
 module.exports = {
   CATEGORIES,
   INTEREST_TAGS,
+  BUSINESS_TYPES,
   PAK_CONTACT_REGEX,
+  CNIC_REGEX,
   handleValidation,
   nameRule,
   emailRule,
@@ -197,6 +252,12 @@ module.exports = {
   cityRule,
   categoryRule,
   contactNumberRule,
+  phoneRule,
+  whatsappNumberRule,
+  fullAddressRule,
+  cnicRule,
+  businessTypeRule,
+  deliveryAddressRule,
   descriptionRule,
   productNameRule,
   priceRule,

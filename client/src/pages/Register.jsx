@@ -11,7 +11,7 @@ import { isStrongPassword, isValidEmail, isValidPersonName, PASSWORD_HINT } from
 
 const ROLE_OPTIONS = [
   { value: 'buyer', label: 'Buyer', hint: 'Shop from local vendors' },
-  { value: 'vendor', label: 'Vendor', hint: 'Sell your own products' },
+  { value: 'vendor', label: 'Seller / Vendor', hint: 'Open a shop and sell your work' },
 ];
 
 const Register = () => {

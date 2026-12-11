@@ -4,6 +4,8 @@ const PERSON_NAME_PATTERN = /^[A-Za-z ]+$/;
 // Mirrors middleware/validate.js so the client fails fast on the same rules.
 export const PAK_CONTACT_PATTERN = /^(03\d{2}-?\d{7}|\+923\d{9})$/;
 export const PAK_CONTACT_HINT = 'Use 03XX-XXXXXXX or +923XXXXXXXXX';
+export const CNIC_PATTERN = /^\d{5}-\d{7}-\d{1}$/;
+export const CNIC_HINT = 'Use the 13-digit CNIC, e.g. 12345-1234567-1';
 
 export const PASSWORD_HINT =
   'At least 8 characters with one uppercase letter, one lowercase letter and one number.';
@@ -33,3 +35,12 @@ export const isValidPakContact = (value) => {
 };
 
 export const normalizePakContact = (value) => String(value).trim().replace(/[\s()]/g, '');
+
+export const isValidCnic = (value) => CNIC_PATTERN.test(String(value).trim());
+
+export const formatCnic = (value) => {
+  const digits = String(value).replace(/\D/g, '').slice(0, 13);
+  if (digits.length <= 5) return digits;
+  if (digits.length <= 12) return `${digits.slice(0, 5)}-${digits.slice(5)}`;
+  return `${digits.slice(0, 5)}-${digits.slice(5, 12)}-${digits.slice(12)}`;
+};

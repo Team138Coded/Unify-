@@ -23,13 +23,23 @@ const createVendor = async (req, res, next) => {
     }
 
     const { shopName, description, category, city, contactNumber } = req.body;
+    const { fullAddress, cnic, businessType, whatsappNumber } = req.body;
+
+    const proofUrls = req.file ? await toImageUrls([req.file]) : [];
+
     const vendor = await Vendor.create({
       owner: req.user._id,
       shopName,
       description: description || '',
       category,
       city,
+      fullAddress: fullAddress || '',
       contactNumber: contactNumber || '',
+      whatsappNumber: whatsappNumber || '',
+      cnic: cnic || '',
+      businessType: businessType || 'individual_home',
+      verificationProofUrl: proofUrls[0] || '',
+      verificationStatus: 'pending',
     });
 
     res.status(201).json(vendor);
@@ -87,10 +97,27 @@ const updateVendor = async (req, res, next) => {
       return res.status(403).json({ message: 'Not authorized to edit this shop' });
     }
 
-    const allowed = ['shopName', 'description', 'category', 'city', 'contactNumber'];
+    const allowed = [
+      'shopName',
+      'description',
+      'category',
+      'city',
+      'fullAddress',
+      'contactNumber',
+      'whatsappNumber',
+      'cnic',
+      'businessType',
+    ];
     allowed.forEach((field) => {
       if (req.body[field] !== undefined) req.vendor[field] = req.body[field];
     });
+
+    // A new proof document sends the shop back for review.
+    if (req.file) {
+      const [url] = await toImageUrls([req.file]);
+      req.vendor.verificationProofUrl = url;
+      req.vendor.verificationStatus = 'pending';
+    }
 
     await req.vendor.save();
     res.json(req.vendor);
@@ -145,4 +172,5 @@ module.exports = {
   uploadVendorCover,
   attachVendor,
   coverUpload: upload.single('cover'),
+  verificationProofUpload: upload.single('verificationProof'),
 };
