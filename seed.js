@@ -8,6 +8,7 @@ const Product = require('./models/Product');
 const SEED_PASSWORD = 'Unify@123';
 
 // Royalty-free Unsplash photos (verified image CDN ids).
+// Every photo shows objects only: flat-lays, craft details and dishes. No people.
 const img = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=80`;
 
 const vendors = [
@@ -30,7 +31,7 @@ const vendors = [
       whatsappNumber: '0301-2345678',
       cnic: '37405-1234567-8',
       businessType: 'individual_home',
-      verificationProofUrl: img('photo-1554224155-6726b3ff858f'),
+      verificationProofUrl: img('photo-1554224154-26032ffc0d07'),
       verificationStatus: 'verified',
       coverImage: img('photo-1565557623262-b51c2513a641'),
       isVerified: true,
@@ -85,7 +86,7 @@ const vendors = [
       whatsappNumber: '+923215551234',
       cnic: '61101-7654321-3',
       businessType: 'cottage_workshop',
-      verificationProofUrl: img('photo-1554224155-6726b3ff858f'),
+      verificationProofUrl: img('photo-1554224154-26032ffc0d07'),
       verificationStatus: 'verified',
       coverImage: img('photo-1596797038530-2c107229654b'),
       isVerified: true,
@@ -142,7 +143,7 @@ const vendors = [
       businessType: 'cottage_workshop',
       verificationProofUrl: img('photo-1554224154-26032ffc0d07'),
       verificationStatus: 'verified',
-      coverImage: img('photo-1610030469983-98e550d6193c'),
+      coverImage: img('photo-1766418393788-dc829192ab5f'),
       isVerified: true,
       totalSales: 27,
     },
@@ -154,7 +155,7 @@ const vendors = [
         price: 6800,
         category: 'embroidery',
         tags: ['kurti', 'chikankari', 'cotton', 'handmade'],
-        images: [img('photo-1610030469983-98e550d6193c'), img('photo-1617627143750-d86bc21e42bb')],
+        images: [img('photo-1766418393788-dc829192ab5f'), img('photo-1771555739335-95ea325f29d2')],
       },
       {
         name: 'Mirror-Work Kurti',
@@ -163,7 +164,7 @@ const vendors = [
         price: 8200,
         category: 'embroidery',
         tags: ['mirror-work', 'kurti', 'winter', 'khaddar'],
-        images: [img('photo-1605763240000-7e93b172d754')],
+        images: [img('photo-1578353022142-09264fd64295')],
       },
       {
         name: 'Phulkari Dupatta',
@@ -172,7 +173,7 @@ const vendors = [
         price: 5400,
         category: 'embroidery',
         tags: ['dupatta', 'phulkari', 'punjabi', 'gift'],
-        images: [img('photo-1617627143750-d86bc21e42bb')],
+        images: [img('photo-1650324371896-f0b4bc2238dd')],
       },
     ],
   },
@@ -197,7 +198,7 @@ const vendors = [
       businessType: 'cottage_workshop',
       verificationProofUrl: img('photo-1554224154-26032ffc0d07'),
       verificationStatus: 'verified',
-      coverImage: img('photo-1493106641515-6b5631de4bb9'),
+      coverImage: img('photo-1510828998924-405b610a5eec'),
       isVerified: true,
       totalSales: 35,
     },
@@ -252,7 +253,7 @@ const vendors = [
       businessType: 'registered_business',
       verificationProofUrl: img('photo-1554224154-26032ffc0d07'),
       verificationStatus: 'verified',
-      coverImage: img('photo-1515562141207-7a88fb7ce338'),
+      coverImage: img('photo-1515168746408-0f924dbb5c39'),
       isVerified: true,
       totalSales: 51,
     },
@@ -264,7 +265,7 @@ const vendors = [
         price: 2450,
         category: 'crafts',
         tags: ['jhumka', 'earrings', 'kundan', 'wedding'],
-        images: [img('photo-1535632066927-ab7c9ab60908'), img('photo-1611652022419-a9419f74343d')],
+        images: [img('photo-1663170551574-aa5128789226'), img('photo-1515168746408-0f924dbb5c39')],
       },
       {
         name: 'Handwoven Beaded Necklace',
@@ -273,7 +274,7 @@ const vendors = [
         price: 3100,
         category: 'crafts',
         tags: ['necklace', 'beads', 'handwoven', 'statement'],
-        images: [img('photo-1515562141207-7a88fb7ce338')],
+        images: [img('photo-1697713465161-d872b22723a2')],
       },
       {
         name: 'Resin & Pressed-Flower Pendant',
@@ -282,7 +283,7 @@ const vendors = [
         price: 1650,
         category: 'crafts',
         tags: ['pendant', 'resin', 'flowers', 'gift'],
-        images: [img('photo-1602173574767-37ac01994b2a')],
+        images: [img('photo-1783509097857-bb6b7b32de29')],
       },
     ],
   },
@@ -305,9 +306,9 @@ const vendors = [
       whatsappNumber: '0300-1122334',
       cnic: '37405-5566778-9',
       businessType: 'individual_home',
-      verificationProofUrl: img('photo-1554224155-6726b3ff858f'),
+      verificationProofUrl: img('photo-1554224154-26032ffc0d07'),
       verificationStatus: 'verified',
-      coverImage: img('photo-1561070791-2526d30994b5'),
+      coverImage: img('photo-1716471330463-f475b00f0506'),
       isVerified: true,
       totalSales: 12,
     },
@@ -319,7 +320,7 @@ const vendors = [
         price: 25000,
         category: 'freelance',
         tags: ['branding', 'logo', 'identity', 'small-business'],
-        images: [img('photo-1561070791-2526d30994b5'), img('photo-1626785774573-4b799315345d')],
+        images: [img('photo-1716471330463-f475b00f0506'), img('photo-1717079556888-c23cb91b450f')],
       },
       {
         name: 'Social Media Design Pack (15 posts)',
@@ -328,7 +329,7 @@ const vendors = [
         price: 12000,
         category: 'freelance',
         tags: ['social-media', 'templates', 'canva', 'figma'],
-        images: [img('photo-1626785774573-4b799315345d')],
+        images: [img('photo-1717079556888-c23cb91b450f')],
       },
       {
         name: 'Custom Logo Design',
@@ -337,7 +338,7 @@ const vendors = [
         price: 8000,
         category: 'freelance',
         tags: ['logo', 'vector', 'design', 'startup'],
-        images: [img('photo-1558655146-d09347e92766'), img('photo-1618005182384-a83a8bd57fbe')],
+        images: [img('photo-1747405415037-5bb499d262e0'), img('photo-1764818958908-d5efcec563d1')],
       },
     ],
   },

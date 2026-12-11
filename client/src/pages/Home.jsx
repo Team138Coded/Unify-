@@ -2,16 +2,64 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
 import VendorGrid from '../components/vendor/VendorGrid';
-import AmbientDots from '../components/ui/AmbientDots';
+import ProductCard from '../components/product/ProductCard';
+import ProductCardSkeleton from '../components/product/ProductCardSkeleton';
 import EmptyState from '../components/ui/EmptyState';
 import Reveal from '../components/ui/Reveal';
-import { CATEGORIES } from '../lib/categories';
+import { CATEGORIES, categoryLabel } from '../lib/categories';
+import useProducts from '../hooks/useProducts';
 import api from '../lib/api';
 
+const CATEGORY_MEDIA = {
+  food: { image: '/categories/food.jpg', cue: 'Home kitchens, tiffin and fresh bakes' },
+  clothing: { image: '/categories/clothing.jpg', cue: 'Stitched, altered and made to order' },
+  embroidery: { image: '/categories/embroidery.jpg', cue: 'Hand-stitched kurtis and dupattas' },
+  clay: { image: '/categories/clay.jpg', cue: 'Terracotta, stoneware and planters' },
+  freelance: { image: '/categories/freelance.jpg', cue: 'Logos, branding and social kits' },
+  crafts: { image: '/categories/crafts.jpg', cue: 'Beads, brass and handmade gifts' },
+};
+
+const StepIcon = ({ name }) => {
+  if (name === 'browse') {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <path d="M4 9h16l-1.4 9.2a2 2 0 0 1-2 1.8H7.4a2 2 0 0 1-2-1.8L4 9Z" />
+        <path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" />
+      </svg>
+    );
+  }
+  if (name === 'talk') {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <path d="M20 12.5c0 3.6-3.6 6.5-8 6.5a9.6 9.6 0 0 1-2.6-.35L5 21l1.1-3.6A6.2 6.2 0 0 1 4 12.5C4 8.9 7.6 6 12 6s8 2.9 8 6.5Z" />
+        <path d="M8.5 12.5h7" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <path d="M3.5 10.5 12 4l8.5 6.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19v-8.5Z" />
+      <path d="M9.5 20.5v-6h5v6" />
+    </svg>
+  );
+};
+
 const STEPS = [
-  { title: 'Browse categories', text: 'Pick the crafts you love — food, clothing, embroidery, clay and more.' },
-  { title: 'Find a vendor', text: 'Read shop profiles, check what they sell, and compare cities and prices.' },
-  { title: 'Place your order', text: 'Message the seller directly and get it delivered or pick it up nearby.' },
+  {
+    icon: 'browse',
+    title: 'Wander the neighbourhood',
+    text: 'Skim real shops from home kitchens, sewing rooms and small studios near you.',
+  },
+  {
+    icon: 'talk',
+    title: 'Talk to the maker',
+    text: 'Ask about fabric, spice level or delivery. You message the person who made it.',
+  },
+  {
+    icon: 'home',
+    title: 'Get it to your door',
+    text: 'Pick up nearby or have it delivered. Pay the price you agreed on, in PKR.',
+  },
 ];
 
 const TICKER_ITEMS = [
@@ -60,6 +108,7 @@ const Home = () => {
   const tickerRef = useRef(null);
   const backdropRef = useRef(null);
   const panelRef = useRef(null);
+  const { products, isLoading: productsLoading } = useProducts({ limit: 4 });
 
   useEffect(() => {
     const fetchRecommendations = async () => {
@@ -84,9 +133,9 @@ const Home = () => {
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  // The fixed architectural backdrop and the market panel drift at different
-  // depths. A capturing document listener catches the scroll even when the
-  // wheel acts on html or body instead of window.
+  // The fixed backdrop and the storefront panel drift at different depths.
+  // A capturing document listener catches the scroll even when the wheel acts
+  // on html or body instead of window.
   useEffect(() => {
     const onScroll = () => {
       const scrollTop = Math.max(
@@ -116,9 +165,6 @@ const Home = () => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const track = tickerRef.current;
 
-    // Publish the scroll position as CSS custom properties. The backdrop, the
-    // hero accents, the band decor and the speckle field all read these values,
-    // so their parallax runs in CSS instead of a per-element JS write.
     const paintScroll = () => {
       const rect = root.getBoundingClientRect();
       const span = rect.height - window.innerHeight;
@@ -168,6 +214,8 @@ const Home = () => {
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
+  const liveVendor = vendors[0] ?? null;
+
   return (
     <Layout>
       <div className="home-scroll" ref={scrollRef}>
@@ -187,14 +235,6 @@ const Home = () => {
               </radialGradient>
             </defs>
             <rect width="1440" height="1600" fill="url(#home-backdrop-glow)" />
-            <g stroke="#CFC0A4" strokeOpacity="0.3" strokeWidth="1">
-              {[160, 320, 480, 640, 800, 960, 1120, 1280].map((x) => (
-                <path key={`v-${x}`} d={`M${x} 0v1600`} />
-              ))}
-              {[120, 400, 680, 960, 1240, 1520].map((y) => (
-                <path key={`h-${y}`} d={`M0 ${y}h1440`} />
-              ))}
-            </g>
             <g stroke="#14452B" strokeOpacity="0.1" strokeWidth="1.4">
               <path d="M370 1600V700a350 350 0 0 1 700 0v900" />
               <path d="M470 1600V720a250 250 0 0 1 500 0v880" />
@@ -208,24 +248,14 @@ const Home = () => {
           </svg>
         </div>
 
-        <AmbientDots />
-
         <section className="home-hero">
           <div className="home-hero__accents" aria-hidden="true">
-            <svg
-              className="accent accent--arch"
-              viewBox="0 0 400 400"
-              fill="none"
-            >
+            <svg className="accent accent--arch" viewBox="0 0 400 400" fill="none">
               <path d="M30 380V180a170 170 0 0 1 340 0v200" stroke="currentColor" strokeWidth="1.5" />
               <path d="M100 380V190a100 100 0 0 1 200 0v190" stroke="currentColor" strokeWidth="1.5" />
               <path d="M30 60h340" stroke="currentColor" strokeWidth="1.5" />
             </svg>
-            <svg
-              className="accent accent--stripes"
-              viewBox="0 0 96 300"
-              fill="none"
-            >
+            <svg className="accent accent--stripes" viewBox="0 0 96 300" fill="none">
               {[0, 1, 2, 3].map((stripe) => (
                 <rect
                   key={stripe}
@@ -237,7 +267,6 @@ const Home = () => {
                 />
               ))}
             </svg>
-            <span className="accent accent--rule" />
           </div>
 
           <div className="home-hero__grid container">
@@ -272,13 +301,9 @@ const Home = () => {
             </div>
 
             <div className="home-hero__visual">
-              <aside ref={panelRef} className="market-panel" aria-label="Unify market">
-                <div className="market-panel__head">
-                  <span>Market notes — No. 01</span>
-                  <span className="market-panel__dot" aria-hidden="true" />
-                </div>
+              <aside ref={panelRef} className="market-panel" aria-label="A storefront awning">
                 <div className="market-panel__art">
-                  <svg viewBox="0 0 320 280" role="img" aria-label="An awning set inside a geometric arch">
+                  <svg viewBox="0 0 320 280" role="img" aria-label="A striped awning set inside an arch">
                     <path
                       d="M34 244V132a126 126 0 0 1 252 0v112"
                       fill="none"
@@ -319,8 +344,8 @@ const Home = () => {
                 </div>
                 <div className="market-panel__foot">
                   <div className="market-panel__stat">
-                    <span>Vendors</span>
-                    <strong>Local &amp; independent</strong>
+                    <span>Made by</span>
+                    <strong>Home makers</strong>
                   </div>
                   <div className="market-panel__stat">
                     <span>Open</span>
@@ -329,14 +354,39 @@ const Home = () => {
                 </div>
               </aside>
 
-              <div className="hero-live-wrap">
-                <Reveal className="hero-live" delay={420}>
-                  <span className="hero-live__pulse" aria-hidden="true" />
-                  <span className="hero-live__text">
-                    <strong>100%</strong> Home-Based Makers
+              {liveVendor && (
+                <Link to={`/vendor/${liveVendor._id}`} className="hero-vendor-card">
+                  <span className="hero-vendor-card__thumb">
+                    {liveVendor.coverImage ? (
+                      <img
+                        src={liveVendor.coverImage}
+                        alt={liveVendor.shopName}
+                        loading="lazy"
+                        onError={(event) => {
+                          event.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <span className="hero-vendor-card__fallback">
+                        {categoryLabel(liveVendor.category)}
+                      </span>
+                    )}
                   </span>
-                </Reveal>
-              </div>
+                  <span className="hero-vendor-card__body">
+                    <span className="hero-vendor-card__label">
+                      <span className="hero-vendor-card__pulse" aria-hidden="true" />
+                      Open today
+                    </span>
+                    <strong className="hero-vendor-card__name">{liveVendor.shopName}</strong>
+                    <span className="hero-vendor-card__meta">
+                      {liveVendor.city} · {categoryLabel(liveVendor.category)}
+                    </span>
+                  </span>
+                  <span className="hero-vendor-card__arrow" aria-hidden="true">
+                    →
+                  </span>
+                </Link>
+              )}
             </div>
           </div>
         </section>
@@ -355,41 +405,42 @@ const Home = () => {
         </div>
 
         <section className="home-section home-section--categories">
-          <div className="craft-decor" aria-hidden="true">
-            <svg className="craft-arch" viewBox="0 0 400 400" fill="none">
-              <path d="M20 390V180a180 180 0 0 1 360 0v210" stroke="currentColor" strokeWidth="1.4" />
-              <path d="M92 390V190a108 108 0 0 1 216 0v200" stroke="currentColor" strokeWidth="1.2" />
-              <path d="M162 390V206a38 38 0 0 1 76 0v184" stroke="currentColor" strokeWidth="1" />
-              <path d="M20 54h360" stroke="currentColor" strokeWidth="1.2" />
-            </svg>
-            <span className="craft-stamp craft-stamp--categories">
-              <span>CRFT · 01</span>
-              <span>33.77° N · 72.75° E</span>
-            </span>
-          </div>
           <div className="container">
             <Reveal className="section__head">
-              <h2 className="section__title">Featured categories</h2>
+              <h2 className="section__title">What people make around you</h2>
               <p className="section__subtitle">
-                Six kinds of small businesses, one place to discover them.
+                Six kinds of small business, each run by a real person. Pick the one you need.
               </p>
             </Reveal>
             <div className="category-grid">
-              {CATEGORIES.map((category, index) => (
-                <Reveal
-                  as={Link}
-                  key={category.value}
-                  to={`/explore?category=${category.value}`}
-                  className="category-card"
-                  delay={index * 60}
-                >
-                  <span className="category-card__index">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <span className="category-card__name">{category.label}</span>
-                  <span className="category-card__hint">Browse vendors</span>
-                </Reveal>
-              ))}
+              {CATEGORIES.map((category, index) => {
+                const media = CATEGORY_MEDIA[category.value];
+                return (
+                  <Reveal
+                    as={Link}
+                    key={category.value}
+                    to={`/explore?category=${category.value}`}
+                    className="category-card"
+                    delay={index * 60}
+                  >
+                    <span className="category-card__media">
+                      <img
+                        className="category-card__img"
+                        src={media.image}
+                        alt=""
+                        loading="lazy"
+                        width="800"
+                        height="600"
+                      />
+                    </span>
+                    <span className="category-card__body">
+                      <span className="category-card__name">{category.label}</span>
+                      <span className="category-card__cue">{media.cue}</span>
+                      <span className="category-card__hint">Browse vendors</span>
+                    </span>
+                  </Reveal>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -398,7 +449,7 @@ const Home = () => {
           <div className="container">
             <Reveal className="section__head section__head--row">
               <div className="section__head-copy">
-                <h2 className="section__title">Top vendors right now</h2>
+                <h2 className="section__title">Featured vendors</h2>
                 <p className="section__subtitle">The shops buyers keep coming back to.</p>
               </div>
               <Link to="/explore" className="section__link">
@@ -415,6 +466,27 @@ const Home = () => {
             ) : (
               <VendorGrid vendors={vendors} isLoading={isLoading} reveal />
             )}
+
+            <div className="fresh-strip">
+              <div className="fresh-strip__head">
+                <div className="fresh-strip__copy">
+                  <h3 className="fresh-strip__title">Fresh from local kitchens &amp; studios</h3>
+                  <p className="fresh-strip__subtitle">
+                    Newly listed items from makers near you, priced in PKR.
+                  </p>
+                </div>
+                <Link to="/explore?type=products" className="section__link">
+                  See all products
+                </Link>
+              </div>
+              <div className="fresh-strip__grid">
+                {productsLoading
+                  ? Array.from({ length: 4 }, (_, index) => <ProductCardSkeleton key={index} />)
+                  : products
+                      .slice(0, 4)
+                      .map((product) => <ProductCard key={product._id} product={product} />)}
+              </div>
+            </div>
           </div>
         </section>
 
@@ -425,20 +497,20 @@ const Home = () => {
               <path d="M105 400V195a95 95 0 0 1 190 0v205" stroke="currentColor" strokeWidth="1.2" />
             </svg>
           </div>
-          <span className="craft-stamp craft-stamp--forest">
-            <span>EST. 2026</span>
-            <span>WAH CANTT · ISLAMABAD</span>
-          </span>
           <div className="container">
             <Reveal className="section__head section__head--forest">
               <span className="band__eyebrow">The Unify way</span>
               <h2 className="section__title">How it works</h2>
-              <p className="section__subtitle">Three steps from discovery to delivery.</p>
+              <p className="section__subtitle">
+                Three small steps, the same way you would shop at a weekend market.
+              </p>
             </Reveal>
             <div className="steps steps--forest">
               {STEPS.map((step, index) => (
                 <Reveal key={step.title} className="step step--forest" delay={index * 90}>
-                  <span className="step__number">{String(index + 1).padStart(2, '0')}</span>
+                  <span className="step__icon" aria-hidden="true">
+                    <StepIcon name={step.icon} />
+                  </span>
                   <h3 className="step__title">{step.title}</h3>
                   <p className="step__text">{step.text}</p>
                 </Reveal>

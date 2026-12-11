@@ -1,13 +1,28 @@
 import { useEffect, useRef } from 'react';
 
-// Barely visible champagne-gold specks. Each dot is a 1.5px to 2px core inside
+// Delicate champagne-gold specks. Each dot is a 1.5px to 2.2px core inside
 // an 18px invisible hit box, so the pointer can find it on hover.
-const DOTS = Array.from({ length: 85 }, (_, i) => {
-  const seed1 = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
-  const seed2 = Math.sin(i * 93.9898 + 19.133) * 24634.6345;
-  const x = (seed1 - Math.floor(seed1)) * 96 + 2;
-  const y = (seed2 - Math.floor(seed2)) * 94 + 3;
-  const size = i % 4 === 0 ? 2 : 1.5;
+//
+// 420 dots sit on a jittered 21 x 20 grid: one dot per cell, nudged off centre
+// by a small, repeatable amount. This keeps the field even and airy instead of
+// clumping like pure random placement would. The warm gold reads as a faint
+// fleck on cream and as night-sky stardust over the forest-green sections.
+const COLUMNS = 21;
+const ROWS = 20;
+
+const jitter = (seed) => {
+  const value = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  return value - Math.floor(value);
+};
+
+const DOTS = Array.from({ length: COLUMNS * ROWS }, (_, i) => {
+  const column = i % COLUMNS;
+  const row = Math.floor(i / COLUMNS);
+  const offsetX = (jitter(i + 1) - 0.5) * (100 / COLUMNS) * 0.72;
+  const offsetY = (jitter(i + 91) - 0.5) * (100 / ROWS) * 0.72;
+  const x = Math.min(Math.max(((column + 0.5) * 100) / COLUMNS + offsetX, 1.5), 98.5);
+  const y = Math.min(Math.max(((row + 0.5) * 100) / ROWS + offsetY, 2), 97);
+  const size = i % 4 === 0 ? 2.2 : 1.5;
   const speed = 0.05 + (i % 5) * 0.03;
   return { id: i, x, y, size, speed };
 });
@@ -69,7 +84,7 @@ export default function AmbientDots() {
               width: `${dot.size}px`,
               height: `${dot.size}px`,
               borderRadius: '50%',
-              backgroundColor: 'rgba(196, 149, 58, 0.16)',
+              backgroundColor: 'rgba(244, 208, 120, 0.28)',
             }}
           />
         </span>

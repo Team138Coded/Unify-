@@ -463,6 +463,14 @@ a.card:hover {
   padding-bottom: 56px;
 }
 
+/* The starfield is a fixed layer at z-index 1. Opaque section backgrounds stay
+   at z-index 0 and page content sits at z-index 2, so the gold specks show on
+   cream and on forest green without ever covering text or blocking clicks. */
+.layout__main .container {
+  position: relative;
+  z-index: 2;
+}
+
 .layout__main:has(> .home-scroll) {
   padding-bottom: 0;
 }
@@ -597,12 +605,20 @@ a.card:hover {
 
 /* ---------- Footer ---------- */
 
+/* Same rule as the forest band: no z-index on the container, or its children
+   could never rise above the fixed starfield. */
 .footer {
+  position: relative;
   background:
     radial-gradient(circle at 12% 0%, rgba(250, 249, 246, 0.07), transparent 38%),
     var(--color-primary);
   color: rgba(250, 249, 246, 0.72);
   border-top: 1px solid rgba(250, 249, 246, 0.12);
+}
+
+.footer .container {
+  position: relative;
+  z-index: 2;
 }
 
 .footer__inner {
@@ -748,7 +764,6 @@ a.card:hover {
   --scroll-y: 0;
   --scroll-progress: 0;
   position: relative;
-  isolation: isolate;
   overflow: clip;
   overflow-x: hidden;
   background-color: var(--color-bg);
@@ -808,17 +823,9 @@ a.card:hover {
   color: rgba(224, 83, 36, 0.14);
 }
 
-.accent--rule {
-  right: 46%;
-  bottom: 0;
-  width: 1px;
-  height: 70%;
-  background: var(--color-border);
-}
-
 .home-hero__grid {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
   align-items: center;
@@ -890,26 +897,6 @@ a.card:hover {
   position: relative;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
-}
-
-.market-panel__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--color-border);
-  font-size: 0.66rem;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-muted);
-}
-
-.market-panel__dot {
-  width: 6px;
-  height: 6px;
-  background: var(--color-accent);
 }
 
 .market-panel__art {
@@ -1022,51 +1009,73 @@ a.card:hover {
 .category-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--color-border);
-  border-left: 1px solid var(--color-border);
-  background: transparent;
+  gap: 22px;
 }
 
 .category-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-height: 164px;
-  padding: 24px 22px 20px;
-  border-right: 1px solid var(--color-border);
-  border-bottom: 1px solid var(--color-border);
-  background: transparent;
-  transition: background-color 0.18s ease;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid rgba(20, 69, 43, 0.08);
+  border-radius: 16px;
+  box-shadow: 0 10px 28px -22px rgba(20, 69, 43, 0.5);
+  transition: box-shadow 0.24s ease, transform 0.24s ease;
 }
 
 .category-card:hover {
-  background: var(--color-surface);
+  box-shadow: 0 18px 34px -24px rgba(20, 69, 43, 0.55);
+  transform: translateY(-2px);
 }
 
-.category-card__index {
-  font-family: var(--font-display);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  color: var(--color-accent);
+.category-card__media {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: var(--color-bg-sand);
+}
+
+.category-card__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.category-card:hover .category-card__img {
+  transform: scale(1.04);
+}
+
+.category-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px 20px;
 }
 
 .category-card__name {
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: 1.24rem;
   font-weight: 600;
   letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+
+.category-card__cue {
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--color-muted);
 }
 
 .category-card__hint {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: auto;
-  font-size: 0.74rem;
-  letter-spacing: 0.06em;
+  margin-top: 6px;
+  font-size: 0.7rem;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--color-muted);
+  color: var(--color-primary);
 }
 
 .category-card__hint::after {
@@ -1084,37 +1093,43 @@ a.card:hover {
 .steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--color-border);
+  gap: 20px;
 }
 
 .step {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 26px 30px 8px 0;
-  border-right: 1px solid var(--color-border);
-  background: transparent;
+  gap: 10px;
+  padding: 26px 26px 28px;
+  border-radius: 14px;
+  background: var(--color-surface);
+  border: 1px solid rgba(20, 69, 43, 0.08);
+  box-shadow: 0 8px 24px rgba(20, 69, 43, 0.06);
 }
 
-.step:last-child {
-  border-right: none;
-}
-
-.step__number {
-  margin-bottom: 10px;
-  font-family: var(--font-display);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
+.step__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: 50%;
   color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.step__icon svg {
+  width: 22px;
+  height: 22px;
 }
 
 .step__title {
-  font-size: 1.05rem;
+  font-size: 1.08rem;
 }
 
 .step__text {
-  font-size: 0.9rem;
+  font-size: 0.92rem;
+  line-height: 1.65;
   color: var(--color-muted);
 }
 
@@ -2636,24 +2651,9 @@ a.card:hover {
   .steps {
     grid-template-columns: 1fr;
   }
-
-  .step {
-    padding: 22px 0;
-    border-right: none;
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .step:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
-  }
 }
 
 @media (max-width: 720px) {
-  .accent--rule {
-    display: none;
-  }
-
   .accent--stripes {
     width: 84px;
     height: 160px;
@@ -3082,7 +3082,7 @@ a.card:focus-visible {
 
 .home-band .container {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 
 .band__eyebrow {
@@ -3116,15 +3116,19 @@ a.card:focus-visible {
 }
 
 .steps--forest {
-  border-top-color: rgba(250, 249, 246, 0.18);
+  border-top-color: transparent;
 }
 
 .step--forest {
-  border-right-color: rgba(250, 249, 246, 0.16);
+  border-color: rgba(250, 249, 246, 0.14);
+  background: rgba(250, 249, 246, 0.07);
+  border-right-color: rgba(250, 249, 246, 0.14);
+  box-shadow: 0 8px 24px rgba(20, 69, 43, 0.06);
 }
 
-.step--forest .step__number {
-  color: #f0a98f;
+.step--forest .step__icon {
+  color: #f6c9b7;
+  background: rgba(240, 169, 143, 0.14);
 }
 
 .step--forest .step__title {
@@ -3886,7 +3890,7 @@ a.card:focus-visible {
 
 .home-section--categories .container {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 
 .craft-arch {
@@ -3899,40 +3903,7 @@ a.card:focus-visible {
   will-change: transform;
 }
 
-.craft-stamp {
-  position: absolute;
-  display: grid;
-  gap: 3px;
-  padding: 9px 16px;
-  font-size: 0.6rem;
-  font-weight: 500;
-  line-height: 1.5;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  will-change: transform;
-}
-
-.craft-stamp--categories {
-  top: 64px;
-  right: 32px;
-  color: rgba(224, 83, 36, 0.55);
-}
-
-.craft-stamp--forest {
-  top: clamp(56px, 8vw, 104px);
-  right: 40px;
-  z-index: 1;
-  color: rgba(250, 249, 246, 0.4);
-}
-
 @media (max-width: 900px) {
-  .craft-stamp {
-    display: none;
-  }
-
   .craft-arch {
     top: -40px;
     right: -110px;
@@ -3959,8 +3930,14 @@ a.card:focus-visible {
   position: relative;
 }
 
-/* Opaque bands hide the dots completely. */
-.home-scroll > .home-band,
+/* The forest band paints its own colour on the page layer, so the fixed
+   starfield (z-index 1) shows over the deep green. Its content sits at
+   z-index 2, above the stars. Do not give the band a z-index: a stacking
+   context there would trap the content under the dots. */
+.home-scroll > .home-band {
+  position: relative;
+}
+
 .home-scroll > .craft-ticker {
   position: relative;
   z-index: 2;
@@ -3986,6 +3963,7 @@ a.card:focus-visible {
 .home-scroll .product-card,
 .home-scroll .category-card,
 .home-scroll .market-panel,
+.home-scroll .hero-vendor-card,
 .home-scroll .step {
   pointer-events: auto;
 }
@@ -3998,6 +3976,7 @@ a.card:focus-visible {
 .home-scroll .market-panel,
 .home-scroll .step,
 .home-scroll .home-cta,
+.home-scroll .fresh-strip,
 .home-scroll h1,
 .home-scroll h2,
 .home-scroll h3,
@@ -4030,10 +4009,6 @@ a.card:focus-visible {
 .accent--stripes {
   transform: translate3d(0, calc(var(--scroll-y, 0) * 0.035px), 0)
     rotate(calc(var(--scroll-progress, 0) * 1.5deg));
-}
-
-.accent--rule {
-  transform: translate3d(0, calc(var(--scroll-y, 0) * 0.015px), 0);
 }
 
 .awning-divider__scallop {
@@ -4101,4 +4076,179 @@ a.card:focus-visible {
 .unify-spark-dot:hover .unify-spark-core::after {
   opacity: 1;
   transform: translate(-50%, -50%) scale(1);
+}
+
+/* ---------- Hero: floating live vendor card ---------- */
+
+/* The illustration column is a stacking context of its own, so its opaque
+   surfaces always paint above the dots layer. */
+.home-scroll .home-hero__visual {
+  position: relative;
+  z-index: 2;
+}
+
+.hero-vendor-card {
+  position: absolute;
+  top: -34px;
+  right: -20px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(330px, 88%);
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--color-surface);
+  border: 1px solid rgba(20, 69, 43, 0.09);
+  box-shadow: 0 18px 38px -26px rgba(20, 69, 43, 0.7);
+  transition: box-shadow 0.22s ease, transform 0.22s ease;
+}
+
+.hero-vendor-card:hover {
+  box-shadow: 0 22px 42px -24px rgba(20, 69, 43, 0.7);
+  transform: translateY(-2px);
+}
+
+.hero-vendor-card__thumb {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--color-bg-sand);
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(24, 28, 25, 0.45);
+}
+
+.hero-vendor-card__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero-vendor-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.hero-vendor-card__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.hero-vendor-card__pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.hero-vendor-card__name {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-text);
+}
+
+.hero-vendor-card__meta {
+  font-size: 0.76rem;
+  color: var(--color-muted);
+}
+
+.hero-vendor-card__arrow {
+  margin-left: auto;
+  font-size: 1rem;
+  color: var(--color-primary);
+  transition: transform 0.2s ease;
+}
+
+.hero-vendor-card:hover .hero-vendor-card__arrow {
+  transform: translateX(3px);
+}
+
+/* ---------- Fresh products strip ---------- */
+
+.fresh-strip {
+  margin-top: clamp(40px, 5vw, 64px);
+  padding-top: clamp(28px, 3vw, 36px);
+  border-top: 1px solid var(--color-border);
+}
+
+.fresh-strip__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.fresh-strip__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fresh-strip__title {
+  font-size: clamp(1.3rem, 2.2vw, 1.7rem);
+}
+
+.fresh-strip__subtitle {
+  font-size: 0.92rem;
+  color: var(--color-muted);
+}
+
+.fresh-strip__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+@media (max-width: 980px) {
+  .fresh-strip__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .hero-vendor-card {
+    top: -22px;
+    right: 0;
+  }
+}
+
+@media (max-width: 620px) {
+  .category-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fresh-strip__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .hero-vendor-card {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: 100%;
+    margin-top: 16px;
+  }
 }
