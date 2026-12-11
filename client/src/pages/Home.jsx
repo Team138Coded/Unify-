@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
 import VendorGrid from '../components/vendor/VendorGrid';
+import AmbientDots from '../components/ui/AmbientDots';
 import EmptyState from '../components/ui/EmptyState';
 import Reveal from '../components/ui/Reveal';
 import { CATEGORIES } from '../lib/categories';
@@ -57,6 +58,8 @@ const Home = () => {
   const navigate = useNavigate();
   const scrollRef = useRef(null);
   const tickerRef = useRef(null);
+  const backdropRef = useRef(null);
+  const panelRef = useRef(null);
 
   useEffect(() => {
     const fetchRecommendations = async () => {
@@ -81,40 +84,53 @@ const Home = () => {
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  // One requestAnimationFrame loop drives the scroll-linked backdrop, the
-  // multi-depth hero parallax and the velocity-reactive craft ticker.
+  // The fixed architectural backdrop and the market panel drift at different
+  // depths. A capturing document listener catches the scroll even when the
+  // wheel acts on html or body instead of window.
+  useEffect(() => {
+    const onScroll = () => {
+      const scrollTop = Math.max(
+        window.scrollY || 0,
+        document.documentElement.scrollTop || 0,
+        document.body.scrollTop || 0
+      );
+      if (backdropRef.current) {
+        backdropRef.current.style.transform = `translate3d(0, ${-scrollTop * 0.22}px, 0)`;
+      }
+      if (panelRef.current) {
+        panelRef.current.style.transform = `translate3d(0, ${-scrollTop * 0.12}px, 0)`;
+      }
+    };
+
+    onScroll();
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', onScroll, { capture: true });
+  }, []);
+
+  // One requestAnimationFrame loop drives the scroll-linked backdrop colour and
+  // the velocity-reactive craft ticker.
   useEffect(() => {
     const root = scrollRef.current;
     if (!root) return undefined;
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const accents = reduceMotion ? [] : Array.from(root.querySelectorAll('[data-parallax]'));
-    // Editorial art drifts against the viewport centre. Cache each start point once
-    // so the animation loop never reads layout every frame.
-    const artItems = reduceMotion
-      ? []
-      : Array.from(root.querySelectorAll('[data-art]')).map((node) => {
-          const rect = node.getBoundingClientRect();
-          return {
-            node,
-            center: rect.top + window.scrollY + rect.height / 2,
-            y: Number(node.dataset.artY) || 0,
-            scale: Number(node.dataset.artScale) || 0,
-            rotate: Number(node.dataset.artRotate) || 0,
-          };
-        });
     const track = tickerRef.current;
 
-    const paintBackdrop = () => {
+    // Publish the scroll position as CSS custom properties. The backdrop, the
+    // hero accents, the band decor and the speckle field all read these values,
+    // so their parallax runs in CSS instead of a per-element JS write.
+    const paintScroll = () => {
       const rect = root.getBoundingClientRect();
       const span = rect.height - window.innerHeight;
       const progress = span > 0 ? Math.min(Math.max(-rect.top / span, 0), 1) : 1;
       root.style.backgroundColor = backdropColor(progress);
+      root.style.setProperty('--scroll-y', String(Number(window.scrollY.toFixed(1))));
+      root.style.setProperty('--scroll-progress', progress.toFixed(4));
     };
 
     if (reduceMotion) {
-      const onScroll = () => paintBackdrop();
-      paintBackdrop();
+      const onScroll = () => paintScroll();
+      paintScroll();
       window.addEventListener('scroll', onScroll, { passive: true });
       window.addEventListener('resize', onScroll);
       return () => {
@@ -131,22 +147,7 @@ const Home = () => {
     const render = () => {
       const scrollY = window.scrollY;
 
-      paintBackdrop();
-
-      accents.forEach((node) => {
-        const factor = Number(node.dataset.parallax) || 0;
-        node.style.transform = `translate3d(0, ${(scrollY * factor).toFixed(1)}px, 0)`;
-      });
-
-      artItems.forEach((item) => {
-        // -1 when the art is a screen above the centre, 0 at the centre, 1 below.
-        const local = Math.max(
-          Math.min((scrollY + window.innerHeight / 2 - item.center) / window.innerHeight, 2),
-          -2
-        );
-        const scale = Math.min(Math.max(1 + local * item.scale, 0.85), 1.15);
-        item.node.style.transform = `translate3d(0, ${(local * item.y).toFixed(1)}px, 0) scale(${scale.toFixed(4)}) rotate(${(local * item.rotate).toFixed(2)}deg)`;
-      });
+      paintScroll();
 
       if (track) {
         const delta = scrollY - lastScroll;
@@ -170,11 +171,49 @@ const Home = () => {
   return (
     <Layout>
       <div className="home-scroll" ref={scrollRef}>
+        <div className="home-backdrop" aria-hidden="true">
+          <svg
+            ref={backdropRef}
+            className="home-backdrop__art"
+            viewBox="0 0 1440 1600"
+            preserveAspectRatio="xMidYMid slice"
+            fill="none"
+          >
+            <defs>
+              <radialGradient id="home-backdrop-glow" cx="50%" cy="16%" r="72%">
+                <stop offset="0%" stopColor="#E8B954" stopOpacity="0.16" />
+                <stop offset="55%" stopColor="#E5B85C" stopOpacity="0.06" />
+                <stop offset="100%" stopColor="#FAF9F6" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            <rect width="1440" height="1600" fill="url(#home-backdrop-glow)" />
+            <g stroke="#CFC0A4" strokeOpacity="0.3" strokeWidth="1">
+              {[160, 320, 480, 640, 800, 960, 1120, 1280].map((x) => (
+                <path key={`v-${x}`} d={`M${x} 0v1600`} />
+              ))}
+              {[120, 400, 680, 960, 1240, 1520].map((y) => (
+                <path key={`h-${y}`} d={`M0 ${y}h1440`} />
+              ))}
+            </g>
+            <g stroke="#14452B" strokeOpacity="0.1" strokeWidth="1.4">
+              <path d="M370 1600V700a350 350 0 0 1 700 0v900" />
+              <path d="M470 1600V720a250 250 0 0 1 500 0v880" />
+              <path d="M570 1600V740a150 150 0 0 1 300 0v860" />
+              <path d="M670 1600V760a50 50 0 0 1 100 0v840" />
+            </g>
+            <g stroke="#E5B85C" strokeOpacity="0.28" strokeWidth="1.2">
+              <path d="M60 1560V1180a160 160 0 0 1 320 0v380" />
+              <path d="M1120 1560V1200a160 160 0 0 1 320 0v360" />
+            </g>
+          </svg>
+        </div>
+
+        <AmbientDots />
+
         <section className="home-hero">
           <div className="home-hero__accents" aria-hidden="true">
             <svg
               className="accent accent--arch"
-              data-parallax="-0.06"
               viewBox="0 0 400 400"
               fill="none"
             >
@@ -184,7 +223,6 @@ const Home = () => {
             </svg>
             <svg
               className="accent accent--stripes"
-              data-parallax="0.04"
               viewBox="0 0 96 300"
               fill="none"
             >
@@ -199,7 +237,7 @@ const Home = () => {
                 />
               ))}
             </svg>
-            <span className="accent accent--rule" data-parallax="0.02" />
+            <span className="accent accent--rule" />
           </div>
 
           <div className="home-hero__grid container">
@@ -233,8 +271,8 @@ const Home = () => {
               </ul>
             </div>
 
-            <div className="home-hero__visual" data-parallax="0.05">
-              <aside className="market-panel" aria-label="Unify market">
+            <div className="home-hero__visual">
+              <aside ref={panelRef} className="market-panel" aria-label="Unify market">
                 <div className="market-panel__head">
                   <span>Market notes — No. 01</span>
                   <span className="market-panel__dot" aria-hidden="true" />
@@ -248,17 +286,13 @@ const Home = () => {
                       strokeWidth="2"
                     />
                     <path
-                      className="art-anim"
-                      data-art
-                      data-art-y="-10"
-                      data-art-scale="0.03"
                       d="M78 244V140a82 82 0 0 1 164 0v104"
                       fill="none"
                       stroke="var(--color-primary)"
                       strokeWidth="1"
                       opacity="0.45"
                     />
-                    <g className="art-anim" data-art data-art-y="14" data-art-rotate="-0.8">
+                    <g>
                       <path d="M52 84h216l18 52H34z" fill="var(--color-accent)" />
                       <path
                         d="M98 84l-8 52M160 84v52M222 84l8 52"
@@ -266,7 +300,7 @@ const Home = () => {
                         strokeWidth="7"
                       />
                     </g>
-                    <g className="art-anim" data-art data-art-y="22" data-art-scale="0.05">
+                    <g>
                       {[0, 1, 2, 3, 4, 5, 6, 7].map((scallop) => (
                         <circle
                           key={scallop}
@@ -277,7 +311,7 @@ const Home = () => {
                         />
                       ))}
                     </g>
-                    <g className="art-anim" data-art data-art-y="-4">
+                    <g>
                       <path d="M34 244h252" stroke="var(--color-primary)" strokeWidth="2" />
                       <circle cx="160" cy="212" r="3" fill="var(--color-accent)" />
                     </g>
@@ -295,7 +329,7 @@ const Home = () => {
                 </div>
               </aside>
 
-              <div className="hero-live-wrap" data-parallax="-0.09">
+              <div className="hero-live-wrap">
                 <Reveal className="hero-live" delay={420}>
                   <span className="hero-live__pulse" aria-hidden="true" />
                   <span className="hero-live__text">
@@ -322,20 +356,13 @@ const Home = () => {
 
         <section className="home-section home-section--categories">
           <div className="craft-decor" aria-hidden="true">
-            <svg
-              className="craft-arch"
-              data-art
-              data-art-y="-30"
-              data-art-rotate="0.3"
-              viewBox="0 0 400 400"
-              fill="none"
-            >
+            <svg className="craft-arch" viewBox="0 0 400 400" fill="none">
               <path d="M20 390V180a180 180 0 0 1 360 0v210" stroke="currentColor" strokeWidth="1.4" />
               <path d="M92 390V190a108 108 0 0 1 216 0v200" stroke="currentColor" strokeWidth="1.2" />
               <path d="M162 390V206a38 38 0 0 1 76 0v184" stroke="currentColor" strokeWidth="1" />
               <path d="M20 54h360" stroke="currentColor" strokeWidth="1.2" />
             </svg>
-            <span className="craft-stamp craft-stamp--categories" data-art data-art-y="24" data-art-rotate="-0.5">
+            <span className="craft-stamp craft-stamp--categories">
               <span>CRFT · 01</span>
               <span>33.77° N · 72.75° E</span>
             </span>
@@ -398,7 +425,7 @@ const Home = () => {
               <path d="M105 400V195a95 95 0 0 1 190 0v205" stroke="currentColor" strokeWidth="1.2" />
             </svg>
           </div>
-          <span className="craft-stamp craft-stamp--forest" data-art data-art-y="-22" data-art-rotate="0.4">
+          <span className="craft-stamp craft-stamp--forest">
             <span>EST. 2026</span>
             <span>WAH CANTT · ISLAMABAD</span>
           </span>

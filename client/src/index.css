@@ -472,7 +472,7 @@ a.card:hover {
 .navbar {
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: 50;
   background: var(--color-bg);
   border-bottom: 1px solid var(--color-border);
   transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
@@ -745,11 +745,31 @@ a.card:hover {
 /* ---------- Home scroll canvas ---------- */
 
 .home-scroll {
+  --scroll-y: 0;
+  --scroll-progress: 0;
   position: relative;
   isolation: isolate;
   overflow: clip;
+  overflow-x: hidden;
   background-color: var(--color-bg);
   transition: background-color 0.4s linear;
+}
+
+/* Soft colour wash behind the illustration. It slides at a slower depth than
+   the page, driven by --scroll-y from the Home scroll loop. */
+.home-scroll::before {
+  content: '';
+  position: absolute;
+  inset: -15% 0 auto;
+  z-index: 0;
+  height: 130%;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 34% at 82% 10%, rgba(20, 69, 43, 0.09), transparent 72%),
+    radial-gradient(36% 30% at 10% 44%, rgba(224, 83, 36, 0.08), transparent 74%),
+    radial-gradient(40% 32% at 70% 82%, rgba(20, 69, 43, 0.07), transparent 74%);
+  transform: translate3d(0, calc(var(--scroll-y, 0) * -0.08px), 0);
+  will-change: transform;
 }
 
 .home-hero {
@@ -3835,12 +3855,6 @@ a.card:focus-visible {
 
 /* ---------- Home editorial art ---------- */
 
-.art-anim {
-  transform-box: fill-box;
-  transform-origin: center;
-  will-change: transform;
-}
-
 .awning-divider {
   display: flex;
   gap: 2px;
@@ -3931,9 +3945,160 @@ a.card:focus-visible {
     animation: none;
   }
 
-  .art-anim,
-  .craft-arch,
-  .craft-stamp {
+}
+
+/* ---------- Scroll-linked background parallax ---------- */
+
+/* The wrapper gets --scroll-y and --scroll-progress from Home's rAF loop.
+   These layers read them, so the artwork glides at its own depth speed. */
+.home-scroll > .home-hero,
+.home-scroll > .awning-divider,
+.home-scroll > .craft-ticker,
+.home-scroll > .home-section,
+.home-scroll > .home-band {
+  position: relative;
+}
+
+/* Opaque bands hide the dots completely. */
+.home-scroll > .home-band,
+.home-scroll > .craft-ticker {
+  position: relative;
+  z-index: 2;
+}
+
+/* Page furniture stays transparent to the pointer, so a dot that shows in an
+   empty gap can still be hovered. Interactive parts take the pointer back. */
+.home-scroll section,
+.home-scroll .craft-ticker,
+.home-scroll .awning-divider {
+  pointer-events: none;
+}
+
+.home-scroll a,
+.home-scroll button,
+.home-scroll input,
+.home-scroll select,
+.home-scroll textarea,
+.home-scroll label,
+.home-scroll form,
+.home-scroll .card,
+.home-scroll .vendor-card,
+.home-scroll .product-card,
+.home-scroll .category-card,
+.home-scroll .market-panel,
+.home-scroll .step {
+  pointer-events: auto;
+}
+
+/* Cards, headings, buttons and forms always sit above the dots layer (z-index 1). */
+.home-scroll .card,
+.home-scroll .vendor-card,
+.home-scroll .product-card,
+.home-scroll .category-card,
+.home-scroll .market-panel,
+.home-scroll .step,
+.home-scroll .home-cta,
+.home-scroll h1,
+.home-scroll h2,
+.home-scroll h3,
+.home-scroll .btn,
+.home-scroll button,
+.home-scroll form {
+  position: relative;
+  z-index: 2;
+}
+
+/* ---------- Fixed architectural backdrop ---------- */
+
+.home-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.home-backdrop__art {
+  position: absolute;
+  top: -30%;
+  left: -5%;
+  width: 110%;
+  height: 160%;
+  will-change: transform;
+}
+
+.accent--stripes {
+  transform: translate3d(0, calc(var(--scroll-y, 0) * 0.035px), 0)
+    rotate(calc(var(--scroll-progress, 0) * 1.5deg));
+}
+
+.accent--rule {
+  transform: translate3d(0, calc(var(--scroll-y, 0) * 0.015px), 0);
+}
+
+.awning-divider__scallop {
+  transform: translate3d(0, calc(var(--scroll-progress, 0) * 6px), 0);
+}
+
+.home-band__decor svg {
+  transform: translate3d(0, calc(var(--scroll-y, 0) * 0.03px), 0)
+    scale(calc(1 + var(--scroll-progress, 0) * 0.04));
+  transform-origin: 50% 60%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-scroll::before,
+  .accent--stripes,
+  .accent--rule,
+  .awning-divider__scallop,
+  .home-band__decor svg {
     transform: none !important;
   }
+}
+
+/* ---------- Spark dots ---------- */
+
+.unify-spark-core {
+  position: relative;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.28s ease,
+              box-shadow 0.28s ease;
+}
+
+/* Delicate 4-point star rays that only appear on hover */
+.unify-spark-core::before,
+.unify-spark-core::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  background: radial-gradient(circle, rgba(255, 248, 225, 0.95) 0%, rgba(229, 184, 92, 0.4) 55%, transparent 100%);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.3);
+  transition: opacity 0.25s ease, transform 0.28s ease;
+  pointer-events: none;
+}
+
+.unify-spark-core::before {
+  width: 16px;
+  height: 1.5px;
+}
+
+.unify-spark-core::after {
+  width: 1.5px;
+  height: 16px;
+}
+
+.unify-spark-dot:hover .unify-spark-core {
+  transform: scale(1.65);
+  background-color: #FFFDF5 !important;
+  box-shadow:
+    0 0 6px 2px rgba(232, 185, 84, 0.75),
+    0 0 14px 4px rgba(212, 162, 68, 0.32);
+}
+
+.unify-spark-dot:hover .unify-spark-core::before,
+.unify-spark-dot:hover .unify-spark-core::after {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
 }
